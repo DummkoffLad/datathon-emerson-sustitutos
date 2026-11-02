@@ -1,0 +1,3 @@
+pn,descripcion,fabricante,categoria,status,fecha_desc,ultima_compra,precio_usd,stock
+AN-100Q2,Acme AN-100Q2 100GbE Adapter (DEMO),Acme Networks (DEMO),Network,ACTIVE,-,-,990.00,300
+AS-6AX,Acme AS-6AX 6-Axis IMU (DEMO),Acme Sensors (DEMO),Sensor,ACTIVE,-,-,6.50,10000

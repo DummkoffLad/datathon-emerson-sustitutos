@@ -1,0 +1,54 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Length 1419 >>
+stream
+BT
+/F2 13 Tf 1 0 0 1 50 800 Tm (Acme Networks AN-100Q2 100GbE Adapter - DATASHEET) Tj
+/F1 10 Tf 1 0 0 1 50 778 Tm (Manufacturer: Acme Networks \(DEMO\)) Tj
+/F1 10 Tf 1 0 0 1 50 759 Tm (Part Number: AN-100Q2) Tj
+/F1 10 Tf 1 0 0 1 50 740 Tm (Category: Network / Network Controller) Tj
+/F1 10 Tf 1 0 0 1 50 721 Tm (Document Revision: Rev 1.0) Tj
+/F1 10 Tf 1 0 0 1 50 702 Tm (Language: en) Tj
+/F2 11 Tf 1 0 0 1 50 683 Tm (Overview) Tj
+/F1 10 Tf 1 0 0 1 50 663 Tm (The Acme Networks AN-100Q2 is a dual-port 100 Gigabit Ethernet adapter for cloud and enterprise) Tj
+/F1 10 Tf 1 0 0 1 50 648 Tm (servers. It supports 2x 100GbE via QSFP28 and a PCIe 4.0 x16 host interface, keeping the same) Tj
+/F1 10 Tf 1 0 0 1 50 633 Tm (cabling and slot as previous 100GbE deployments. Status: ACTIVE - currently available for) Tj
+/F1 10 Tf 1 0 0 1 50 618 Tm (purchase.) Tj
+/F2 11 Tf 1 0 0 1 50 599 Tm (Offload Capabilities) Tj
+/F1 10 Tf 1 0 0 1 50 579 Tm (RDMA: iWARP and RoCE v2 support. Tunnel offload: VXLAN, GENEVE, GRE, NVGRE. Inline IPsec and) Tj
+/F1 10 Tf 1 0 0 1 50 564 Tm (TLS encryption offload. SR-IOV: up to 512 virtual functions. Precision Time Protocol \(PTP/IEEE) Tj
+/F1 10 Tf 1 0 0 1 50 549 Tm (1588\) hardware timestamping. TDP: 17W typical.) Tj
+/F2 11 Tf 1 0 0 1 50 530 Tm (Key Specifications Summary) Tj
+/F1 10 Tf 1 0 0 1 50 510 Tm (speed: 100GbE. pcie: gen4x16. sriov: 512VFs. offloads: IPsec_TLS. ports: 2x100G.) Tj
+ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000000348 00000 n 
+0000000450 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+1921
+%%EOF

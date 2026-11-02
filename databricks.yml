@@ -1,0 +1,85 @@
+# Bundle de Databricks: un comando despliega el pipeline (job) y la app.
+#   databricks bundle deploy
+#   databricks bundle run pipeline_sustitutos
+#   databricks bundle run asistente
+bundle:
+  name: emerson-sustitutos
+
+sync:
+  exclude:
+    - ".venv/**"
+    - "salida/**"
+    - "_scratch/**"
+    - ".claude/**"
+
+variables:
+  catalogo:
+    description: Catálogo de Unity Catalog (en Free Edition es "workspace")
+    default: workspace
+  esquema:
+    description: Esquema donde se crean volumen y tablas
+    default: emerson_sustitutos
+  volumen:
+    description: Volumen de Unity Catalog para los PDFs
+    default: pdfs
+  vs_endpoint:
+    description: Endpoint de Vector Search (Free Edition permite uno)
+    default: vs-emerson-sustitutos
+
+resources:
+  jobs:
+    pipeline_sustitutos:
+      name: emerson-sustitutos-pipeline
+      tasks:
+        - task_key: preparar
+          notebook_task:
+            notebook_path: ./databricks/notebooks/00_preparar.py
+            base_parameters:
+              catalogo: ${var.catalogo}
+              esquema: ${var.esquema}
+              volumen: ${var.volumen}
+        - task_key: ingesta_parse
+          depends_on:
+            - task_key: preparar
+          notebook_task:
+            notebook_path: ./databricks/notebooks/01_ingesta_parse.py
+            base_parameters:
+              catalogo: ${var.catalogo}
+              esquema: ${var.esquema}
+              volumen: ${var.volumen}
+        - task_key: estructurar
+          depends_on:
+            - task_key: ingesta_parse
+          notebook_task:
+            notebook_path: ./databricks/notebooks/02_estructurar.py
+            base_parameters:
+              catalogo: ${var.catalogo}
+              esquema: ${var.esquema}
+        - task_key: vector_search
+          depends_on:
+            - task_key: estructurar
+          notebook_task:
+            notebook_path: ./databricks/notebooks/03_vector_search.py
+            base_parameters:
+              catalogo: ${var.catalogo}
+              esquema: ${var.esquema}
+              vs_endpoint: ${var.vs_endpoint}
+        - task_key: evaluacion
+          depends_on:
+            - task_key: estructurar
+          notebook_task:
+            notebook_path: ./databricks/notebooks/04_evaluacion.py
+            base_parameters:
+              catalogo: ${var.catalogo}
+              esquema: ${var.esquema}
+
+  apps:
+    asistente:
+      name: emerson-sustitutos
+      description: Asistente de sustitución de hardware descontinuado
+      source_code_path: .
+
+targets:
+  dev:
+    mode: development
+    default: true

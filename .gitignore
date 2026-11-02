@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+_scratch/
+.databricks/
+.streamlit/secrets.toml
+.env

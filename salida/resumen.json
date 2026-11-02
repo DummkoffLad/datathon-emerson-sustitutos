@@ -1,0 +1,16 @@
+{
+  "documentos_procesados": 33,
+  "productos": 32,
+  "no_activos": 11,
+  "con_sustituto_viable": 8,
+  "sin_sustituto": [
+    "Cortex-A78",
+    "IR3555MTRPBF",
+    "MPU-6050"
+  ],
+  "specs_extraidas": 233,
+  "contradicciones_detectadas": 9,
+  "relaciones_de_reemplazo": 8,
+  "chunks": 130,
+  "segundos": 0.24
+}

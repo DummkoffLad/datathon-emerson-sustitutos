@@ -1,0 +1,9 @@
+﻿origen,destino,tipo,archivo,seccion,pagina,evidencia
+Cortex-A78,,recomendacion_fuera_de_catalogo,arm-cortex-a78-trm.pdf,Overview,1,Status: Not Recommended for New Designs; Arm recommends Armv9 cores for new projects.
+USB-2627,USB-2633,recomendado_por_fabricante,USB-2627_Multifunction_DAQ.pdf,Ordering and Replacement Notice,1,"Recommended replacement: USB-2633 (next-generation model with USB 3.0, 2 MS/s sampling, and 4 analog outputs)."
+A100-SXM4-80GB,H100-SXM5,recomendado_por_fabricante,NVIDIA_A100_80GB_GPU.pdf,Overview,1,Status: NOT RECOMMENDED FOR NEW DESIGNS - superseded by H100.
+A100-SXM4-80GB,H100-SXM5,recomendado_por_fabricante,NVIDIA_A100_80GB_GPU.pdf,Migration to H100,1,The A100 is being phased out in favor of the H100 (Hopper architecture).
+A100-SXM4-80GB,H100-SXM5,recomendado_por_fabricante,NVIDIA_A100_80GB_GPU.pdf,Migration to H100,1,The H100 is a functional drop-in replacement for A100 in most AI training frameworks.
+E810-CQDA2,MCX75310AAS-NEAT,recomendado_por_fabricante,Intel_E810_100GbE_NIC.pdf,Discontinuation Notice,1,"For new designs requiring 100GbE or higher, consider NVIDIA ConnectX-7 (MCX75310AAS-NEAT) offering 400GbE with PCIe Gen5, inline IPsec/TLS encryption, and enhanced RDMA performance."
+E810-CQDA2,BCM57508,alternativa_del_fabricante,Intel_E810_100GbE_NIC.pdf,Discontinuation Notice,1,"Alternatively, Broadcom BCM57508 provides 200GbE with similar offload capabilities."
+E810-CQDA2,MCX75310AAS-NEAT,declarado_por_el_sustituto,NVIDIA_ConnectX-7_400GbE_SmartNIC.pdf,Ordering Information,1,"This adapter is recommended as replacement for discontinued Intel E810 series (provides 4x bandwidth improvement, PCIe Gen5, and superior RDMA performance)."

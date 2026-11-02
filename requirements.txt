@@ -1,0 +1,7 @@
+pypdf>=6.0
+pandas>=2.2
+streamlit>=1.50
+rapidfuzz>=3.9
+openpyxl>=3.1
+# LLM opcional (el sistema funciona sin él)
+anthropic>=2.0

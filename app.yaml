@@ -1,0 +1,8 @@
+# Configuración de Databricks Apps.
+command: ["streamlit", "run", "app.py"]
+env:
+  # Sin LLM la app funciona completa (reglas + plantillas verificadas).
+  # Para activarlo: LLM_PROVIDER=databricks y LLM_MODEL = nombre de un endpoint
+  # de Foundation Model APIs del workspace (pestaña Serving).
+  - name: LLM_PROVIDER
+    value: "none"
