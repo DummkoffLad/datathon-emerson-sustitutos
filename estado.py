@@ -111,15 +111,23 @@ def carrito() -> list[dict]:
 
 
 def agregar(pn: str, unidades: int, reemplaza: str | None = None, avisar: bool = True, sumar: bool = False):
+    """Agrega a la cotización sin pasarse del stock: no se cotiza lo que no se puede surtir."""
+    tope = motor().productos[pn]["stock"] or 0
+    if tope <= 0:
+        st.toast(f"{pn} no tiene stock", icon=":material/block:")
+        return
     for item in carrito():
         if item["pn"] == pn:
-            item["unidades"] = item["unidades"] + int(unidades) if sumar else int(unidades)
+            pedidas = item["unidades"] + int(unidades) if sumar else int(unidades)
             item["reemplaza"] = reemplaza or item.get("reemplaza")
             break
     else:
-        carrito().append({"pn": pn, "unidades": int(unidades), "reemplaza": reemplaza})
+        item, pedidas = {"pn": pn, "reemplaza": reemplaza}, int(unidades)
+        carrito().append(item)
+    item["unidades"] = min(pedidas, tope)
     if avisar:
-        st.toast(f"{pn} agregado a tu cotización", icon=":material/check:")
+        st.toast(f"{pn} agregado a tu cotización" + (f": solo hay {tope:,} en stock" if pedidas > tope else ""),
+                 icon=":material/check:")
 
 
 def quitar(pn: str):

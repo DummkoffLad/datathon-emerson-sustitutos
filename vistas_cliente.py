@@ -40,7 +40,11 @@ def _paquete_de(rec: dict, unidades: int, original: dict | None) -> str:
 
 def _acciones(rec: dict, unidades: int, original: dict | None, clave: str):
     c1, c2, c3 = st.columns([1.1, 2, 2], vertical_alignment="bottom")
-    n = c1.number_input("Cantidad", min_value=1, value=unidades, step=1, key=f"cant_{clave}")
+    stock = rec.get("stock") or 0
+    n = c1.number_input("Cantidad", min_value=1, value=max(1, min(unidades, stock)) if stock else unidades,
+                        max_value=stock if stock >= 1 else None, step=1, key=f"cant_{clave}")
+    if stock and unidades > stock:
+        c1.caption(f"Pediste {unidades:,}; hay {stock:,} en stock.")
     reemplaza = original["pn"] if original and original["status"] != "ACTIVE" else None
     if c2.button("Agregar a mi cotización", type="primary", icon=":material/add_shopping_cart:",
                  key=f"add_{clave}", width="stretch"):
@@ -233,7 +237,9 @@ def mi_cotizacion():
             c1, c2, c3, c4 = st.columns([5, 1.3, 1.4, 1], vertical_alignment="center")
             with c1:
                 html(ui.item_carrito(p, item))
-            item["unidades"] = int(c2.number_input("Cantidad", min_value=1, value=item["unidades"], step=1,
+            tope = p["stock"] or None
+            item["unidades"] = int(c2.number_input("Cantidad", min_value=1, max_value=tope,
+                                                   value=min(item["unidades"], tope or item["unidades"]), step=1,
                                                    key=f"carrito_{item['pn']}", label_visibility="collapsed"))
             subtotal = (p["precio_usd"] or 0) * item["unidades"]
             total += subtotal
