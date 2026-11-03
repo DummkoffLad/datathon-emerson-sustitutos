@@ -56,6 +56,8 @@ _REQUISITOS = [
     ("Network", r"\bptp\b|1588", lambda m: [_r("ptp", "==", True, "PTP / IEEE 1588")]),
     ("GPU", r"(\d+)\s*gb\b", lambda m: [_r("memoria_gb", ">=", _num(m.group(1)), f"{m.group(1)} GB de memoria o más")]),
     ("GPU", r"nvlink|multi-?gpu", lambda m: [_r("multi_gpu", "==", True, "interconexión multi-GPU")]),
+    ("GPU", r"cl[uú]ster|entrenamiento distribuido|distributed training|data ?center|centro de datos",
+     lambda m: [_r("multi_gpu", "==", True, "uso en cluster (interconexión multi-GPU)")]),
     ("GPU", r"\bmig\b|multi-instance", lambda m: [_r("mig", "==", True, "Multi-Instance GPU")]),
     ("GPU", r"\bcuda\b", lambda m: [_r("ecosistema", "==", "CUDA", "ecosistema CUDA")]),
     ("GPU", r"\brocm\b", lambda m: [_r("ecosistema", "==", "ROCm", "ecosistema ROCm")]),
@@ -156,7 +158,8 @@ class Motor:
         if pns:
             return self.productos[pns[0]]["categoria"]
         bajo = texto.lower()
-        puntos = {cat: sum(1 for p in palabras if re.search(r"(?<!\w)" + re.escape(p) + r"(?![a-záéíóúñ])", bajo))
+        # Se acepta un número pegado antes ("100gbe") y plural después ("gpus", "sensores").
+        puntos = {cat: sum(1 for p in palabras if re.search(r"(?<![a-záéíóúñ])" + re.escape(p) + r"(?:e?s)?(?![a-záéíóúñ])", bajo))
                   for cat, palabras in taxonomia.PALABRAS_CATEGORIA.items()}
         cat, n = max(puntos.items(), key=lambda kv: kv[1])
         return cat if n else None
