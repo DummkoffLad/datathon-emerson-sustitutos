@@ -1,0 +1,12 @@
+[
+  {"id": "h_dos_piezas", "grupo": "holdout", "q": "Necesito reemplazos para la tarjeta Intel E810 y para el sensor MPU-6050", "top": ["MCX75310AAS-NEAT"], "no_debe": ["BME680"]},
+  {"id": "h_fuera_catalogo", "grupo": "holdout", "q": "¿Tienen la NVIDIA RTX 5090?", "top": ["RTX-4090"], "acepta_ninguno": true},
+  {"id": "h_gpu_150gb", "grupo": "holdout", "q": "Busco una GPU con más de 150 GB de memoria para inferencia de LLMs", "top": ["MI300X"], "no_debe": ["RTX-4090"]},
+  {"id": "h_a100_15", "grupo": "holdout", "q": "Quiero comprar 15 A100 de 80GB", "top": ["H100-SXM5"]},
+  {"id": "h_4090_cluster", "grupo": "holdout", "q": "¿Me sirve la RTX 4090 en lugar de la A100 para un cluster de entrenamiento?", "top": ["H100-SXM5"], "no_debe": ["RTX-4090"]},
+  {"id": "h_listado", "grupo": "holdout", "q": "¿Qué productos descontinuados tienen sustituto con stock?", "menciona": ["E810-CQDA2", "USB-2627", "USB-1608GX", "USB-6001", "A100-SXM4-80GB", "ATSAMD21G18A", "XC7A200T", "WUS4C6464DSP3X5"], "menciona_min": 5},
+  {"id": "h_daq_ingles", "grupo": "holdout", "q": "I need a USB DAQ with at least 48 digital I/O lines and 4 analog outputs", "top": ["USB-2633"], "no_debe": ["USB-1808X", "AD7606"]},
+  {"id": "h_artix_typo", "grupo": "holdout", "q": "Busco algo que sustituya al XC7A200 con transceptores", "top": ["AGFB014R24A"], "no_debe": ["ICE40UP5K"]},
+  {"id": "h_red_presupuesto_cantidad", "grupo": "holdout", "q": "Necesito 100 tarjetas de red de 100 GbE con RDMA, máximo $1,000 por pieza", "top": ["BCM57508"], "no_debe": ["MCX75310AAS-NEAT"]},
+  {"id": "h_ssd_u2", "grupo": "holdout", "q": "Necesito SSDs U.2 empresariales de doble puerto", "top": [], "no_debe": ["MZ-V9P2T0"]}
+]
