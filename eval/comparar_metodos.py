@@ -6,6 +6,10 @@
 
 Conjuntos: eval/consultas.json (Santi), eval/casos_david.json (los 15 de David, convertidos)
 y eval/holdout.json (10 preguntas nuevas, escritas antes de ver salidas de ningún método).
+eval/descripciones.json: 32 búsquedas sin número de parte ("microcontrolador con bluetooth",
+"sensor para medir vibraciones"), con la respuesta esperada sacada de las specs del catálogo.
+eval/holdout_descripciones.json (30) y eval/holdout_descripciones_2.json (20): búsquedas por descripción
+escritas antes de correr el motor, para medir generalización.
 
 Métodos:
   rag           RAG ingenuo: BM25 sobre los chunks y primer producto ACTIVE (baseline de evaluar.py)
@@ -43,9 +47,12 @@ from evaluar import baseline  # noqa: E402
 from motor.base import construir_base  # noqa: E402
 from motor.consulta import Motor  # noqa: E402
 
-CONJUNTOS = {"santi": "consultas.json", "david": "casos_david.json", "holdout": "holdout.json"}
+CONJUNTOS = {"santi": "consultas.json", "david": "casos_david.json", "holdout": "holdout.json",
+             "descripcion": "descripciones.json", "holdout2": "holdout_descripciones.json",
+             "holdout3": "holdout_descripciones_2.json"}
 # Casos de Santi que se califican por tipo de respuesta: para comparar métodos se traducen a PN.
-POR_TIPO = {"activo_cx7": ["MCX75310AAS-NEAT"], "activo_sin_stock": ["USB-2633"], "fuera_alcance": []}
+POR_TIPO = {"activo_cx7": ["MCX75310AAS-NEAT"], "activo_sin_stock": ["USB-2633"], "fuera_alcance": [],
+            "cantidad_antes_del_pn": ["H100-SXM5"], "cantidad_cero": ["MCX75310AAS-NEAT"]}
 
 
 def cargar_casos() -> list[dict]:

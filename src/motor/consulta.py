@@ -35,6 +35,14 @@ _PALABRAS_EN = {"the", "need", "replacement", "what", "which", "card", "with", "
                 "alternative", "can", "you", "is", "discontinued", "any", "i"}
 _PALABRAS_ES = {"el", "la", "necesito", "reemplazo", "qué", "que", "tarjeta", "con", "para", "usábamos",
                 "recomiendan", "alternativa", "pueden", "es", "descontinuado", "algún", "una", "un"}
+# Palabras que no piden nada: si después de quitar lo que entendieron las reglas sólo queda esto, no se llama al LLM.
+_VACIAS = set("""a al algo algun algún alguna alguno and any are as at busco buscando con sin como desde entre sobre
+    también pero ya cual cuál cuales cuáles cuanto
+    cuánto cuesta de del el ella en es esta este esto for hay i in is la las lo los me mi mis my necesito ocupo of on
+    or para por puede pueden quiero que qué recomiendan recomiendas se sea ser si sí su sus tengan tenga tienen tiene
+    the to un una uno unos unas usar we with y o u muy más mas menos tipo something need want looking necesitamos
+    queremos tarjeta chip pieza piezas producto productos reemplazo sustituto opción opciones proyecto stock precio
+    catálogo catalogo modelo me puedes podrías recomendar ofrecen venden""".split())
 
 
 def _num(texto: str) -> float:
@@ -52,7 +60,7 @@ _REQUISITOS = [
     ("Network", r"\broce", lambda m: [_r("rdma", "incluye", "RoCE v2", "RDMA RoCE v2")]),
     ("Network", r"ipsec", lambda m: [_r("offloads", "incluye", "IPsec", "offload de IPsec")]),
     ("Network", r"\btls\b", lambda m: [_r("offloads", "incluye", "TLS", "offload de TLS")]),
-    ("Network", r"(\d+)\s*(?:gigabit|gbe\b|gbps|gb/s|g\b)", lambda m: [_r("velocidad_gbe", ">=", _num(m.group(1)), f"{m.group(1)} GbE o más")]),
+    ("Network", r"(\d+)\s*(?:gigabit|gbe\b|gbps|gb/s|gb\b|g\b)", lambda m: [_r("velocidad_gbe", ">=", _num(m.group(1)), f"{m.group(1)} GbE o más")]),
     ("Network", r"\bptp\b|1588", lambda m: [_r("ptp", "==", True, "PTP / IEEE 1588")]),
     ("GPU", r"(\d+)\s*gb\b", lambda m: [_r("memoria_gb", ">=", _num(m.group(1)), f"{m.group(1)} GB de memoria o más")]),
     ("GPU", r"nvlink|multi-?gpu", lambda m: [_r("multi_gpu", "==", True, "interconexión multi-GPU")]),
@@ -62,9 +70,13 @@ _REQUISITOS = [
     ("GPU", r"\bcuda\b", lambda m: [_r("ecosistema", "==", "CUDA", "ecosistema CUDA")]),
     ("GPU", r"\brocm\b", lambda m: [_r("ecosistema", "==", "ROCm", "ecosistema ROCm")]),
     ("GPU", r"\b(sxm[45]|oam)\b", lambda m: [_r("form_factor", "==", m.group(1).upper(), f"factor de forma {m.group(1).upper()}")]),
+    ("GPU", r"gaming|gamer|videojuegos|\bjuegos\b|escritorio|desktop",
+     lambda m: [_r("clase", "==", "consumo", "GPU de consumo (escritorio / gaming)")]),
     ("DAQ", r"(\d+)\s*(?:canales|channels|entradas)", lambda m: [_r("canales_ai", ">=", _num(m.group(1)), f"{m.group(1)} entradas analógicas o más")]),
     ("DAQ", r"(\d+)\s*-?\s*bits?\b", lambda m: [_r("resolucion_bits", ">=", _num(m.group(1)), f"{m.group(1)} bits o más")]),
-    ("DAQ", r"([\d\.]+)\s*(ms/s|msps|ks/s|ksps)", lambda m: [_r("tasa_sps", ">=", _num(m.group(1)) * (1e6 if m.group(2)[0] == "m" else 1e3), f"{m.group(1)} {m.group(2)} o más")]),
+    ("DAQ", r"([\d\.]+)\s*(ms/s|msps|ks/s|ksps)", lambda m: [_r("tasa_sps", ">=", _num(m.group(1)) * (1e6 if m.group(2)[0].lower() == "m" else 1e3), f"{m.group(1)} {m.group(2)} o más")]),
+    ("DAQ", r"\bchip\b|componente|circuito integrado|\bic\b", lambda m: [_r("tipo", "==", "chip ADC (componente)", "chip ADC (componente)")]),
+    ("DAQ", r"\bequipo\b|\bm[oó]dulo\b|dispositivo|\bdevice\b", lambda m: [_r("tipo", "==", "equipo DAQ USB", "equipo DAQ")]),
     ("DAQ", r"usb\s*3", lambda m: [_r("usb_version", ">=", 3, "USB 3.0")]),
     ("DAQ", r"(\d+)\s*(?:salidas anal|analog outputs)", lambda m: [_r("canales_ao", ">=", _num(m.group(1)), f"{m.group(1)} salidas analógicas o más")]),
     ("DAQ", r"(\d+)\s*(?:l[ií]neas digitales|dio\b|digital i/o)", lambda m: [_r("dio", ">=", _num(m.group(1)), f"{m.group(1)} líneas digitales o más")]),
@@ -75,25 +87,41 @@ _REQUISITOS = [
     ("Microcontroller", r"(\d+)\s*kb\s*(?:de\s*)?flash", lambda m: [_r("flash_kb", ">=", _num(m.group(1)), f"{m.group(1)} KB de flash o más")]),
     ("Microcontroller", r"(\d+)\s*kb\s*(?:de\s*)?(?:sram|ram)", lambda m: [_r("sram_kb", ">=", _num(m.group(1)), f"{m.group(1)} KB de SRAM o más")]),
     ("Microcontroller", r"usb\s*host|host\s*usb", lambda m: [_r("usb_host", "==", True, "USB host")]),
+    ("Microcontroller", r"adc\s*(?:de\s*)?(\d+)\s*-?\s*bits?\b", lambda m: [_r("adc_bits", ">=", _num(m.group(1)), f"ADC de {m.group(1)} bits o más")]),
     ("FPGA", r"([\d,\.]+)\s*(k)?\s*(?:celdas|logic cells|luts)", lambda m: [_r("celdas_logicas", ">=", _num(m.group(1)) * (1000 if m.group(2) else 1), f"{m.group(0)} o más")]),
     ("FPGA", r"(\d+)\s*(?:pines|i/o|e/s)", lambda m: [_r("io", ">=", _num(m.group(1)), f"{m.group(1)} pines de E/S o más")]),
+    ("FPGA", r"transceptor|transceiver|serdes", lambda m: [_r("transceptores", ">=", 1, "transceptores de alta velocidad")]),
+    ("FPGA", r"([\d\.]+)\s*(?:gbps|gb/s|g\b)", lambda m: [_r("velocidad_transceptor_gbps", ">=", _num(m.group(1)), f"transceptores de {m.group(1)} Gbps o más")]),
     ("Storage", r"([\d\.]+)\s*tb\b", lambda m: [_r("capacidad_tb", ">=", _num(m.group(1)), f"{m.group(1)} TB o más")]),
     ("Storage", r"\bu\.2\b", lambda m: [_r("form_factor", "==", "U.2", "formato U.2")]),
     ("Storage", r"\bm\.2\b", lambda m: [_r("form_factor", "==", "M.2", "formato M.2")]),
     ("Storage", r"empresarial|enterprise|data ?center|24/7", lambda m: [_r("clase", "==", "empresarial", "clase empresarial")]),
     ("Storage", r"dual[- ]port|doble puerto", lambda m: [_r("dual_port", "==", True, "doble puerto")]),
     ("Memory", r"\bddr5\b", lambda m: [_r("tipo_memoria", "==", "DDR5", "DDR5")]),
-    ("Memory", r"\bhbm3\b", lambda m: [_r("tipo_memoria", "==", "HBM3", "HBM3")]),
+    ("Memory", r"\bhbm3?\b", lambda m: [_r("tipo_memoria", "==", "HBM3", "HBM3")]),
     ("Memory", r"\blpddr5x\b", lambda m: [_r("tipo_memoria", "==", "LPDDR5X", "LPDDR5X")]),
-    ("Sensor", r"aceler|acceler|\bimu\b|inercial|movimiento|motion", lambda m: [_r("magnitudes", "incluye", "aceleración", "medir aceleración")]),
+    ("Memory", r"(\d+)\s*gb\b", lambda m: [_r("capacidad_gb", ">=", _num(m.group(1)), f"{m.group(1)} GB o más")]),
+    # La vibración y la inclinación se miden con un acelerómetro.
+    ("Sensor", r"aceler|acceler|\bimu\b|inercial|movimiento|motion|vibraci|vibration|inclinaci|\btilt\b",
+     lambda m: [_r("magnitudes", "incluye", "aceleración", "medir aceleración")]),
     ("Sensor", r"giro|gyro|\bimu\b", lambda m: [_r("magnitudes", "incluye", "giro", "medir giro")]),
     ("Sensor", r"humedad|humidity", lambda m: [_r("magnitudes", "incluye", "humedad", "medir humedad")]),
     ("Sensor", r"presi[oó]n|pressure", lambda m: [_r("magnitudes", "incluye", "presión", "medir presión")]),
     ("Sensor", r"\bgas\b|\bvoc|calidad del aire|air quality", lambda m: [_r("magnitudes", "incluye", "gas", "medir gas / VOC")]),
     ("Sensor", r"temperatura|temperature", lambda m: [_r("magnitudes", "incluye", "temperatura", "medir temperatura")]),
     ("Power", r"(\d+)\s*a\b", lambda m: [_r("corriente_a", ">=", _num(m.group(1)), f"{m.group(1)} A o más")]),
+    ("Power", r"(\d+)\s*w\b", lambda m: [_r("potencia_w", ">=", _num(m.group(1)), f"{m.group(1)} W o más")]),
+    ("Power", r"usb[- ]?c\b|type-?c|power delivery|usb\s*pd",
+     lambda m: [_r("funcion", "==", "controlador USB Type-C / Power Delivery", "USB-C / Power Delivery")]),
+    ("Power", r"regulador|\bvrm\b|etapa de potencia|voltage regulator|power stage",
+     lambda m: [_r("funcion", "==", "etapa de potencia / regulador de voltaje (VRM)", "regulador de voltaje (VRM)")]),
     ("CPU", r"(\d+)\s*(?:n[uú]cleos|cores)", lambda m: [_r("nucleos", ">=", _num(m.group(1)), f"{m.group(1)} núcleos o más")]),
+    ("CPU", r"(\d+)\s*(?:hilos|threads)", lambda m: [_r("hilos", ">=", _num(m.group(1)), f"{m.group(1)} hilos o más")]),
+    ("CPU", r"(\d+)\s*(?:lanes|carriles|l[ií]neas)", lambda m: [_r("lanes_pcie", ">=", _num(m.group(1)), f"{m.group(1)} lanes PCIe o más")]),
+    ("CPU", r"\bx86(?:-64)?\b|\bamd64\b", lambda m: [_r("isa", "==", "x86-64", "arquitectura x86-64")]),
 ]
+# "el más barato", "cheapest": entre los que cumplen, primero el de menor precio.
+_MAS_BARATO = re.compile(r"m[aá]s barat|m[aá]s econ[oó]mic|\bbarat[oa]s?\b|econ[oó]mic[oa]|menor precio|cheap|low[- ]cost|bajo costo", re.I)
 
 _CANTIDAD = [
     re.compile(r"(\d[\d,]*)\s*(?:unidades|piezas|pzas|uds|units|pcs|tarjetas|equipos|chips|gpus|nics|m[oó]dulos|discos|sensores|cards)\b", re.I),
@@ -103,6 +131,8 @@ _PRESUPUESTO = [
     re.compile(r"(?:presupuesto|budget)[^\d$]{0,20}\$?\s*([\d,]+(?:\.\d+)?)", re.I),
     re.compile(r"(?:menos de|m[aá]ximo|hasta|under|below|no m[aá]s de|max\.?)\s*\$\s*([\d,]+(?:\.\d+)?)", re.I),
     re.compile(r"\$\s*([\d,]+(?:\.\d+)?)\s*(?:usd\s*)?(?:o menos|m[aá]ximo|max|por pieza|c/u|each)", re.I),
+    re.compile(r"(?:cueste|cuesta|cuesten|costar|pagar|gastar)\s+(?:menos de|m[aá]ximo|hasta|no m[aá]s de)\s*\$?\s*([\d,]+(?:\.\d+)?)", re.I),
+    re.compile(r"(?:menos de|m[aá]ximo|hasta|no m[aá]s de)\s*([\d,]+(?:\.\d+)?)\s*(?:d[oó]lares|usd|dls)\b", re.I),
 ]
 
 
@@ -114,6 +144,7 @@ class Motor:
         self.alias: dict[str, str] = base["alias"]
         self.indice = IndiceBM25(base["chunks"])
         self._cache_candidatos: dict[str, list[dict]] = {}
+        self._cache_llm: dict[str, dict] = {}
 
     # ------------------------------------------------------------------
     # 1. Entender
@@ -157,12 +188,24 @@ class Motor:
     def detectar_categoria(self, texto: str, pns: list[str]) -> str | None:
         if pns:
             return self.productos[pns[0]]["categoria"]
-        bajo = texto.lower()
-        # Se acepta un número pegado antes ("100gbe") y plural después ("gpus", "sensores").
-        puntos = {cat: sum(1 for p in palabras if re.search(r"(?<![a-záéíóúñ])" + re.escape(p) + r"(?:e?s)?(?![a-záéíóúñ])", bajo))
-                  for cat, palabras in taxonomia.PALABRAS_CATEGORIA.items()}
-        cat, n = max(puntos.items(), key=lambda kv: kv[1])
-        return cat if n else None
+        bajo = re.sub(r"micro\s*-?\s*sd\w*", " ", texto.lower())  # una micro SD no es un microcontrolador
+        puntos, primera = {}, {}
+        for cat, palabras in taxonomia.PALABRAS_CATEGORIA.items():
+            # Se acepta un número pegado antes ("100gbe") y plural después ("gpus", "sensores").
+            hallados = [m for p in palabras
+                        if (m := re.search(r"(?<![a-záéíóúñ])" + re.escape(p) + r"(?:e?s)?(?![a-záéíóúñ])", bajo))]
+            if hallados:
+                # Los requisitos de la categoría también cuentan: "un micro con wifi y bluetooth para un
+                # sensor IoT" es un microcontrolador, no un sensor. Una palabra ya contada no cuenta dos veces.
+                ocupado = [m.span() for m in hallados]
+                reqs = sum(1 for c, patron, _ in _REQUISITOS if c == cat and any(
+                    not any(a < r.end() and r.start() < b for a, b in ocupado) for r in re.finditer(patron, bajo, re.I)))
+                puntos[cat] = len(hallados) + 0.5 * reqs
+                primera[cat] = min(m.start() for m in hallados)
+        if not puntos:
+            return None
+        # Empate: gana la que se nombra primero ("microcontrolador con ADC de 16 bits").
+        return max(puntos, key=lambda c: (puntos[c], -primera[c]))
 
     def extraer_requisitos(self, texto: str, categoria: str | None, pns: list[str]) -> list[dict]:
         if not categoria:
@@ -223,11 +266,12 @@ class Motor:
             "pns": pns, "categoria": categoria, "cantidad": cantidad, "presupuesto": presupuesto,
             "idioma": idioma, "inyeccion": bool(_INYECCION.search(pregunta)),
             "descuento": bool(_DESCUENTO.search(pregunta)), "fuente": "reglas", "de_contexto": False,
+            "mas_barato": bool(_MAS_BARATO.search(pregunta)) and not _DESCUENTO.search(pregunta),
             "presupuesto_mxn": presupuesto_mxn,
         }
-        if usar_llm and llm.disponible():
+        if usar_llm and llm.disponible() and self._falta_entender(pregunta, intencion):
             self._mezclar_llm(pregunta, intencion)
-        seguimiento = bool(_SEGUIMIENTO.search(pregunta)) or cantidad is not None or presupuesto is not None
+        seguimiento =bool(_SEGUIMIENTO.search(pregunta)) or cantidad is not None or presupuesto is not None
         if not intencion["pns"] and not intencion["categoria"] and seguimiento and contexto and contexto.get("pn"):
             intencion["pns"] = [contexto["pn"]]
             intencion["categoria"] = self.productos[contexto["pn"]]["categoria"]
@@ -249,18 +293,75 @@ class Motor:
         intencion["requisitos"] = requisitos
         return intencion
 
+    def _falta_entender(self, pregunta: str, intencion: dict) -> bool:
+        """¿Quedó algo en la pregunta que las reglas no usaron? Sólo entonces se llama al LLM."""
+        if intencion["pns"]:
+            return False  # la sustitución de un part number es determinista
+        bajo = pregunta.lower()
+        usados = [p for c, p, _ in _REQUISITOS if c == intencion["categoria"]]
+        usados += [p.pattern for p in _CANTIDAD + _PRESUPUESTO] + [_MAS_BARATO.pattern]
+        usados += [r"(?<![a-záéíóúñ])" + re.escape(k) + r"(?:e?s)?(?![a-záéíóúñ])"
+                   for palabras in taxonomia.PALABRAS_CATEGORIA.values() for k in palabras]
+        # Una palabra cuenta como entendida si alguna regla la tocó ("acelerómetro" por "aceler").
+        ocupado = [m.span() for patron in usados for m in re.finditer(patron, bajo, re.I)]
+        resto = [w.group() for w in re.finditer(r"[a-záéíóúñü0-9]+", bajo)
+                 if not any(a < w.end() and w.start() < b for a, b in ocupado)
+                 and w.group() not in _VACIAS and (len(w.group()) > 2 or w.group().isdigit())]
+        return bool(resto)
+
+    def _valor_conocido(self, categoria: str, clave: str, valor):
+        """El valor del LLM llevado a uno que existe en el catálogo ("Lattice" -> "Lattice Semiconductor"), o None."""
+        conocidos = {}
+        for p in self.productos.values():
+            if p["categoria"] == categoria:
+                v = (p["specs"].get(clave) or {}).get("valor")
+                for x in (v if isinstance(v, (list, tuple, set)) else [v]):
+                    if x is not None:
+                        conocidos[str(x).lower()] = x
+        t = str(valor or "").strip().lower()
+        if t in conocidos:
+            return conocidos[t]
+        parecidos = [k for k in conocidos if len(t) >= 3 and (t in k or k in t)]
+        return conocidos[parecidos[0]] if len(parecidos) == 1 else None
+
+    def vocabulario(self) -> dict[str, dict]:
+        """Lo que el LLM puede pedir, sacado del catálogo: valores que existen, unidades y sí/no."""
+        if not hasattr(self, "_vocabulario"):
+            voc = {}
+            for cat, attrs in taxonomia.ATRIBUTOS.items():
+                d = {}
+                for a in attrs:
+                    if a.comparacion == "info":
+                        continue
+                    if a.comparacion in ("mayor", "menor"):
+                        d[a.clave] = f"número en {a.unidad}" if a.unidad else "número"
+                    elif a.comparacion == "bool":
+                        d[a.clave] = "true"
+                    else:
+                        valores = set()
+                        for p in self.productos.values():
+                            v = (p["specs"].get(a.clave) or {}).get("valor") if p["categoria"] == cat else None
+                            valores |= {str(x) for x in (v if isinstance(v, (list, tuple, set)) else [v]) if x is not None}
+                        if valores:
+                            d[a.clave] = sorted(valores)
+                voc[cat] = d
+            self._vocabulario = voc
+        return self._vocabulario
+
     def _mezclar_llm(self, pregunta: str, intencion: dict):
-        attrs = {cat: [a.clave for a in attrs if a.comparacion != "info"]
-                 for cat, attrs in taxonomia.ATRIBUTOS.items()}
-        salida = llm.entender(pregunta, attrs)
-        if not salida:
-            return
+        if pregunta not in self._cache_llm:
+            salida = llm.entender(pregunta, self.vocabulario())
+            if not salida:
+                return
+            self._cache_llm[pregunta] = salida
+        salida = self._cache_llm[pregunta]
         intencion["fuente"] = "reglas + LLM"
         for nombre in salida.get("productos_mencionados", []):
             for pn in self.resolver_productos(nombre):
                 if pn not in intencion["pns"]:
                     intencion["pns"].append(pn)
-        if not intencion["categoria"] and salida.get("categoria") in taxonomia.ATRIBUTOS:
+        categoria_del_llm = not intencion["categoria"] and salida.get("categoria") in taxonomia.ATRIBUTOS
+        if categoria_del_llm:
             intencion["categoria"] = salida["categoria"]
         if intencion["cantidad"] is None and salida.get("cantidad"):
             intencion["cantidad"] = int(salida["cantidad"])
@@ -268,7 +369,13 @@ class Motor:
             intencion["presupuesto"] = float(salida["presupuesto_usd_por_pieza"])
         if salida.get("intencion") == "fuera_de_alcance" and not intencion["pns"]:
             intencion["categoria"] = None
-        extra = []
+        # Cada filtro del LLM se valida contra la pregunta y el catálogo; lo que no pasa se descarta.
+        numeros = [_num(x) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", pregunta)]
+
+        def dijo(valor: float) -> bool:  # el número está en la pregunta, en cualquier escala (3 TB/s = 3000 GB/s)
+            return any(n and abs(valor / (n * 10 ** k) - 1) < 0.01 for n in numeros for k in range(-9, 10, 3))
+
+        extra, pide_algo_que_no_hay = [], False
         for req in salida.get("requisitos", []):
             attr = taxonomia.atributo(intencion["categoria"] or "", req.get("atributo", ""))
             if not attr or attr.comparacion == "info":
@@ -279,20 +386,28 @@ class Motor:
                     valor = float(str(valor).replace(",", ""))
                 except ValueError:
                     continue
-                req["operador"] = ">=" if attr.comparacion == "mayor" else "<="
-            elif attr.comparacion in ("conjunto", "tipo", "igual"):
-                # Solo valores que existen en el catálogo: el LLM inventaba "tipo == USB" o "clase incluye NVMe"
-                # y el motor descartaba todo. "RDMA == 1" tampoco dice qué protocolo.
-                conocidos = set()
-                for p in self.productos.values():
-                    v = (p["specs"].get(attr.clave) or {}).get("valor") if p["categoria"] == intencion["categoria"] else None
-                    conocidos |= {str(x).lower() for x in (v if isinstance(v, (list, tuple, set)) else [v]) if x is not None}
-                if str(valor).strip().lower() not in conocidos:
+                # Un número que el cliente no dijo es invento ("la GPU más barata" -> "TDP <= 0").
+                if not (valor > 0 and dijo(valor)):
                     continue
+                op, texto = (">=" if attr.comparacion == "mayor" else "<="), formatear(valor, attr.unidad)
             elif attr.comparacion == "bool":
-                valor = str(valor).lower() in ("true", "sí", "si", "yes", "1")
-            op = {"conjunto": "incluye", "tipo": "incluye" if attr.clave == "magnitudes" else "=="}.get(attr.comparacion, req.get("operador", ">="))
-            extra.append(_r(attr.clave, op, valor, f"{attr.etiqueta} {req.get('operador')} {req.get('valor')} (LLM)"))
+                # Sólo "tiene X". "Wi-Fi incluye ble" o "DAC = no" no son algo que pida un cliente.
+                if str(valor).strip().lower() not in ("true", "sí", "si", "yes", "1"):
+                    continue
+                valor, op, texto = True, "==", "sí"
+            else:
+                # Sólo valores que existen en el catálogo: el LLM inventaba "tipo == USB" o "clase incluye NVMe".
+                valor = self._valor_conocido(intencion["categoria"], attr.clave, valor)
+                if valor is None:
+                    pide_algo_que_no_hay = True
+                    continue
+                op = "incluye" if attr.comparacion == "conjunto" or attr.clave == "magnitudes" else "=="
+                texto = str(valor)
+            extra.append(_r(attr.clave, op, valor, f"{attr.etiqueta}: {texto} (LLM)" if op == "==" else f"{attr.etiqueta} {op} {texto} (LLM)"))
+        if categoria_del_llm and (not extra or pide_algo_que_no_hay):
+            # Las reglas no vieron categoría y el LLM tampoco la sostiene con algo del catálogo
+            # ("batería de litio" -> Potencia con función "batería"): no es del catálogo.
+            intencion["categoria"], extra = None, []
         intencion["requisitos_llm"] = extra
 
     # ------------------------------------------------------------------
@@ -511,7 +626,8 @@ class Motor:
             falla = [r for r in reqs if r["cumple"] is False]
             cobertura = ok / len(reqs) if reqs else 0.5
             score = 60 * cobertura + 30 * (lexico.get(pn, 0) / maximo) + 10 * min(1.0, (p["stock"] or 0) / 100)
-            filas.append((len(falla), -score, pn, reqs, falla, round(score, 1)))
+            orden = (p["precio_usd"] or math.inf) if intencion.get("mas_barato") else -score
+            filas.append((len(falla), orden, pn, reqs, falla, round(score, 1)))
         filas.sort()
         resp["tipo"] = "busqueda"
         # Si alguien cumple todo con datos, los que "no lo mencionan" pasan a descartados.

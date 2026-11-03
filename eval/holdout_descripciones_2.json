@@ -1,0 +1,22 @@
+[
+  {"id": "h3_placa_wearable", "grupo": "holdout3", "q": "necesito una placa con bluetooth para un wearable", "top": ["ESP32-S3"], "no_debe": ["RP2040", "STM32H743ZIT6"]},
+  {"id": "h3_mcu_480mhz", "grupo": "holdout3", "q": "microcontrolador de 480 MHz", "top": ["STM32H743ZIT6"], "no_debe": ["ESP32-S3", "RP2040"]},
+  {"id": "h3_gpu_192gb", "grupo": "holdout3", "q": "GPU con 192 GB", "top": ["MI300X"], "no_debe": ["H100-SXM5", "RTX-4090"]},
+  {"id": "h3_gpu_nvlink", "grupo": "holdout3", "q": "GPU con NVLink para varios nodos", "top": ["H100-SXM5", "MI300X"], "no_debe": ["RTX-4090"]},
+  {"id": "h3_nic_25g", "grupo": "holdout3", "q": "tarjeta Ethernet de 25 gigabit", "top": ["MCX75310AAS-NEAT", "BCM57508"]},
+  {"id": "h3_nic_en_roce", "grupo": "holdout3", "q": "network adapter with 400G and RoCE", "top": ["MCX75310AAS-NEAT"], "no_debe": ["BCM57508"]},
+  {"id": "h3_cpu_60_turbo", "grupo": "holdout3", "q": "procesador de 60 núcleos o más con turbo de 4 GHz", "top": ["w9-3595X"], "no_debe": ["EPYC-9654"]},
+  {"id": "h3_cpu_12_canales", "grupo": "holdout3", "q": "procesador para servidor con 12 canales de memoria", "top": ["EPYC-9654"], "no_debe": ["w9-3595X"]},
+  {"id": "h3_ssd_m2_laptop", "grupo": "holdout3", "q": "SSD M.2 para laptop", "top": ["MZ-V9P2T0"]},
+  {"id": "h3_ssd_empresarial", "grupo": "holdout3", "q": "SSD empresarial", "top": [], "no_debe": ["MZ-V9P2T0"]},
+  {"id": "h3_ddr5_4800", "grupo": "holdout3", "q": "DRAM DDR5 a 4800 MT/s", "top": ["MT60B4G8HB-48B"], "no_debe": ["H3A8G32AMR", "H9HCNNNCPMML"]},
+  {"id": "h3_presion_i2c", "grupo": "holdout3", "q": "sensor que mida presión atmosférica por I2C", "top": ["BME680"]},
+  {"id": "h3_imu_6_ejes", "grupo": "holdout3", "q": "un IMU de 6 ejes", "top": [], "no_debe": ["BME680"]},
+  {"id": "h3_100_sensores", "grupo": "holdout3", "q": "algo para conectar 100 sensores analógicos a la PC", "top": [], "no_debe": ["BME680", "USB-2633"]},
+  {"id": "h3_fpga_pcie4", "grupo": "holdout3", "q": "FPGA con PCIe Gen4", "top": ["AGFB014R24A"], "no_debe": ["ICE40UP5K"]},
+  {"id": "h3_fpga_500_dsp", "grupo": "holdout3", "q": "FPGA que tenga más de 500 DSP", "top": ["AGFB014R24A"], "no_debe": ["ICE40UP5K"]},
+  {"id": "h3_daq_2msps", "grupo": "holdout3", "q": "DAQ de 2 MS/s", "top": ["USB-2633"], "no_debe": ["USB-1808X", "AD7606"]},
+  {"id": "h3_usbc_watts", "grupo": "holdout3", "q": "regulador de carga USB-C para 100 watts", "top": ["TPS65982AB"]},
+  {"id": "h3_impresora", "grupo": "holdout3", "q": "impresora 3D", "top": []},
+  {"id": "h3_monitor", "grupo": "holdout3", "q": "monitor 4K de 27 pulgadas", "top": []}
+]

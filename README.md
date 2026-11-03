@@ -69,6 +69,52 @@ Cómo se leen los resultados:
 - **Prender el LLM en el motor no sube el acierto**: agrega un resumen redactado y 5 s por consulta. Al principio lo bajaba, porque Llama copiaba las specs del original como requisitos y descartaba todo, incluso en la consulta del enunciado. Se corrigió en [consulta.py](src/motor/consulta.py): mandan las reglas y del LLM solo entran valores que existen en el catálogo.
 - **Para ser honestos con el hold-out:** antes de dos arreglos (el plural «tarjetas de red de 100GbE» y que «cluster» exija multi-GPU), el motor sacaba 80 % ahí. Ese es el número de generalización. Los dos arreglos quedaron como casos de regresión.
 
+### Búsquedas por descripción (32 casos)
+
+[eval/descripciones.json](eval/descripciones.json) tiene 32 búsquedas sin número de parte: "microcontrolador con bluetooth", "sensor para medir vibraciones en un motor", "la GPU más barata", "SSD de más de 5 TB". La respuesta esperada salió de las specs del catálogo antes de correr el motor. En 7 casos lo correcto es no recomendar nada.
+
+| | Motor antes | Motor ahora | RAG ingenuo |
+|---|---|---|---|
+| Acierto, sin recomendar nada prohibido | 22/32 (69 %) | **32/32** | 13/32 (41 %) |
+
+El RAG atina el primer producto en 21 casos, pero en 8 de ellos también recomienda uno que no cumple.
+
+Qué fallaba y qué se arregló en [consulta.py](src/motor/consulta.py) y [taxonomia.py](src/motor/taxonomia.py):
+- **Requisitos que no se leían:** ADC de 16 bits en un microcontrolador, "200 Gb" sin la "E", transceptores de 25 Gbps, lanes PCIe, hilos, x86, HBM, capacidad de memoria, potencia en W, función USB-C o regulador, GPU para gaming. "Vibraciones" ahora pide un acelerómetro, así que ya no se recomienda el BME680 (que mide gas y humedad).
+- **Un error real:** "1 MS/s" en mayúsculas se leía como 1 kS/s, y el AD7606 (200 kS/s) pasaba como si cumpliera.
+- **Categorías:** "chip ADC" (adquisición de datos), "fuente USB-C" (potencia), "un micro con wifi y bluetooth para un sensor IoT" (microcontrolador, no sensor). Cuando dos categorías empatan, gana la que se nombra primero. "micro SD" y "tarjeta wifi" no caen en microcontrolador.
+- **"El más barato":** entre los que cumplen, primero el de menor precio.
+
+Los arreglos se hicieron después de ver las fallas, así que el número de generalización es el 69 % de antes; los 32 quedan como casos de regresión.
+
+### Reglas que no generalizan, y el LLM de respaldo
+
+Con búsquedas que el motor nunca vio, las reglas solas sacan 14/30. Escribir una regla por cada forma de pedir no escala. Por eso el LLM entra de respaldo, **sólo cuando en la pregunta queda algo que las reglas no usaron**:
+- **Qué ve el LLM:** por categoría, cada atributo con los valores que existen en el catálogo, la unidad de los números o "sí". Se arma solo desde el catálogo, así que una categoría nueva lo tiene sin código.
+- **Qué se le acepta:**
+  - un número sólo si el cliente lo dijo, en cualquier escala (3 TB/s = 3000 GB/s); así se rechazó "TDP ≤ 0" para "la GPU más barata";
+  - un sí/no sólo si es "sí"; así se rechazó "Wi-Fi incluye ble", que descartaba al ESP32;
+  - un valor de lista sólo si existe en el catálogo ("Lattice" → "Lattice Semiconductor");
+  - una categoría que las reglas no vieron sólo si la sostiene con algo del catálogo; "batería de litio" no se vuelve "Potencia".
+- **Lo que no pasa por el LLM:** un número de parte sigue siendo determinista, y lo que entienden las reglas gana.
+
+Resultados (acierto sin recomendar nada prohibido; Llama 3.3 70B en Databricks; sin el resumen redactado):
+
+| Conjunto | Reglas | Reglas + LLM de respaldo | Veces que entra el LLM |
+|---|---|---|---|
+| Los 67 de la comparación | 65/67 | 65/67 | 9 |
+| Descripciones (32) | 32/32 | 32/32 | 10 |
+| [Hold-out 2](eval/holdout_descripciones.json) (30) | 14/30 | 29/30 | 25 |
+| [Hold-out 3](eval/holdout_descripciones_2.json) (20), **sin tocar** | 13/20 | **18/20** | 15 |
+
+- **El número honesto es el hold-out 3:** se escribió al final, se corrió una vez y no se cambió nada después. En el hold-out 2 el respaldo sacó 21/30 en la primera corrida; el 29/30 llegó después de darle al LLM los valores del catálogo, un cambio general pero hecho viendo esas fallas.
+- **Tiempo:** menos de 1 ms con reglas; unos 3 s cuando entra el LLM, que es en 1 de cada 3 búsquedas de estos sets. Las respuestas se guardan, así que una pregunta repetida no vuelve a llamar.
+- **Lo que sigue fallando**, todo por reglas que ganan:
+  - "conectar 100 sensores analógicos a la PC" cae en sensores, no en adquisición de datos;
+  - "regulador de carga USB-C" pide dos funciones a la vez;
+  - un SSD sin dato de doble puerto pasa como "sin dato" cuando debería descartarse.
+- **Lo que no resuelve:** sacar las specs de los datasheets ([specs.py](src/motor/specs.py)) sigue siendo una función por categoría. Para una categoría nueva habría que leerlos con IA (`ai_extract` con la taxonomía como esquema).
+
 Para reproducirla: `METODOS=rag,motor,motor_llm,integral,agente_david python eval/comparar_metodos.py`. Los métodos con LLM necesitan las credenciales de Databricks, y el del agente de David también su repo y sus tablas. Las tablas se reproducen con su `run_all`, que corrió de punta a punta en una cuenta nueva en 5 minutos. El resultado queda en [salida/comparacion_metodos.json](salida/comparacion_metodos.json).
 
 **Lo que encontró el pipeline en los datos:**
@@ -105,7 +151,7 @@ La app se abre en http://localhost:8501. No necesita llaves de ningún servicio.
 ### LLM opcional
 
 La recomendación **siempre** la calcula el motor determinista. Si hay un LLM configurado, sólo:
-- interpreta preguntas libres;
+- interpreta lo que las reglas no entendieron de una pregunta libre, con filtros validados contra la pregunta y el catálogo (ver "Reglas que no generalizan");
 - redacta un resumen de 2 a 4 frases, que pasa por el verificador. Si el resumen menciona un part number o un monto que no está en los hechos, se descarta;
 - en el chat, con Foundation Model APIs de Databricks, se vuelve **agente con herramientas** ([agente.py](src/motor/agente.py), interruptor «Asistente agéntico» en la barra lateral). Decide qué llamar: `consultar_motor` (una vez por pieza), `info_producto`, `listar_productos` o `buscar_specs`. Su respuesta pasa por un verificador: los PN deben estar activos y no descartados por el motor, los montos deben salir del catálogo y no puede haber PN inventados. Si no pasa, responde el motor. El bucle de tool calling viene del agente de David.
 
