@@ -19,9 +19,13 @@ from __future__ import annotations
 
 import json
 import os
+import time
 
 MODELO_ANTHROPIC = os.getenv("LLM_MODEL_ANTHROPIC", "claude-opus-5-5")
-_estado = {"ultimo_error": None, "sin_credenciales": False}
+# Una búsqueda no puede quedarse esperando al LLM: con un límite de tasa, el SDK de Databricks reintenta 5 min.
+LIMITE_S = 10  # en 59 llamadas reales el máximo fue 6.6 s
+PAUSA_S = 60  # después de una falla no se vuelve a llamar por un rato: responden las reglas
+_estado = {"ultimo_error": None, "sin_credenciales": False, "pausa_hasta": 0.0}
 
 
 def proveedor() -> str:
@@ -42,6 +46,8 @@ def ultimo_error() -> str | None:
 
 
 def _llamar(system: str, usuario: str, esquema: dict | None, max_tokens: int) -> str | None:
+    if time.monotonic() < _estado["pausa_hasta"]:
+        return None
     _estado["ultimo_error"] = None
     try:
         if proveedor() == "anthropic":
@@ -50,6 +56,7 @@ def _llamar(system: str, usuario: str, esquema: dict | None, max_tokens: int) ->
             return _databricks(system, usuario, esquema, max_tokens)
     except Exception as exc:  # el demo nunca se cae por el LLM: se usa la plantilla
         _estado["ultimo_error"] = f"{type(exc).__name__}: {exc}"
+        _estado["pausa_hasta"] = time.monotonic() + PAUSA_S
         texto = str(exc).lower()
         if "authentication" in texto or "api_key" in texto or "401" in texto or "permission" in texto:
             _estado["sin_credenciales"] = True   # no reintentar en cada consulta
@@ -59,7 +66,7 @@ def _llamar(system: str, usuario: str, esquema: dict | None, max_tokens: int) ->
 def _anthropic(system, usuario, esquema, max_tokens):
     import anthropic
 
-    cliente = anthropic.Anthropic(timeout=60.0, max_retries=1)
+    cliente = anthropic.Anthropic(timeout=float(LIMITE_S), max_retries=0)
     output_config = {"effort": "low"}
     if esquema:
         output_config["format"] = {"type": "json_schema", "schema": esquema}
@@ -78,9 +85,17 @@ def _anthropic(system, usuario, esquema, max_tokens):
     return "".join(b.text for b in respuesta.content if b.type == "text") or None
 
 
-def _databricks(system, usuario, esquema, max_tokens):
-    from databricks.sdk import WorkspaceClient
+def _cliente_databricks():
+    # Un solo cliente: crearlo consulta la configuración del workspace y costaría eso en cada llamada.
+    if "cliente" not in _estado:
+        from databricks.sdk import WorkspaceClient
+        from databricks.sdk.core import Config
 
+        _estado["cliente"] = WorkspaceClient(config=Config(http_timeout_seconds=LIMITE_S, retry_timeout_seconds=LIMITE_S))
+    return _estado["cliente"]
+
+
+def _databricks(system, usuario, esquema, max_tokens):
     modelo = os.getenv("LLM_MODEL")
     if not modelo:
         raise RuntimeError("Define LLM_MODEL con el nombre de un endpoint de Foundation Model APIs")
@@ -88,9 +103,10 @@ def _databricks(system, usuario, esquema, max_tokens):
 
     if esquema:
         system += "\nResponde únicamente con un objeto JSON que cumpla este esquema:\n" + json.dumps(esquema)
-    respuesta = WorkspaceClient().serving_endpoints.query(
+    respuesta = _cliente_databricks().serving_endpoints.query(
         name=modelo,
         max_tokens=max_tokens,
+        temperature=0,  # la misma pregunta tiene que dar los mismos filtros
         messages=[ChatMessage(role=ChatMessageRole.SYSTEM, content=system),
                   ChatMessage(role=ChatMessageRole.USER, content=usuario)],
     )

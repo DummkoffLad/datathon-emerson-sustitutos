@@ -46,10 +46,11 @@ with st.sidebar:
             estado.recargar()
             st.rerun()
     st.divider()
-    st.session_state.setdefault("usar_llm", False)
-    st.toggle("Interpretar con LLM", key="usar_llm", disabled=not llm.disponible(),
-              help="La recomendación siempre la calcula el motor determinista. El LLM sólo interpreta "
-                   "la pregunta y redacta un resumen que pasa por el verificador.")
+    st.session_state.setdefault("resumir", False)
+    st.toggle("Resumen con LLM", key="resumir", disabled=not llm.disponible(),
+              help="Redacta un resumen que pasa por el verificador; agrega unos segundos a cada respuesta. "
+                   "Lo que las reglas no entienden lo interpreta el LLM aunque esto esté apagado. "
+                   "La recomendación siempre la calcula el motor determinista.")
     st.caption(f"Proveedor: {llm.proveedor()}" if llm.disponible() else "Sin credenciales: modo determinista")
     if llm.proveedor() == "databricks" and llm.disponible():
         st.session_state.setdefault("usar_agente", True)

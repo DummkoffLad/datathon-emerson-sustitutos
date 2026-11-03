@@ -148,7 +148,7 @@ def _consultar(texto: str, archivo=None) -> dict:
         except Exception as error:  # archivo dañado o con otro formato
             return {"pregunta": f"📎 {archivo.name}", "error": f"No pude leer el archivo: {error}"}
         return {"pregunta": f"📎 {archivo.name}", "reporte": lista.analizar(estado.motor(), lista.normalizar(df))}
-    resp = estado.motor().responder(texto, usar_llm=estado.usar_llm())
+    resp = estado.motor().responder(texto, resumir=estado.resumir())
     if _necesita_agente(resp):
         historial = st.session_state.setdefault("historial_busqueda", [])
         agente = estado.agente().responder(texto, historial=historial)
@@ -373,7 +373,7 @@ def asistente():
                 resp = agente["resp_motor"]
                 historial += [{"role": "user", "content": pregunta}, {"role": "assistant", "content": agente["respuesta"][:1500]}]
             else:
-                resp = estado.motor().responder(pregunta, contexto=st.session_state["contexto"], usar_llm=estado.usar_llm())
+                resp = estado.motor().responder(pregunta, contexto=st.session_state["contexto"], resumir=estado.resumir())
         if resp is not None:
             st.session_state["contexto"] = resp["contexto"]
         mensajes.append({"pregunta": pregunta, "resp": resp, "agente": agente})

@@ -460,7 +460,10 @@ class Motor:
     # ------------------------------------------------------------------
     # Flujo principal
     # ------------------------------------------------------------------
-    def responder(self, pregunta: str, contexto: dict | None = None, usar_llm: bool = True) -> dict:
+    def responder(self, pregunta: str, contexto: dict | None = None, usar_llm: bool = True,
+                  resumir: bool | None = None) -> dict:
+        """`usar_llm`: el LLM interpreta lo que las reglas no entendieron. `resumir`: además redacta un
+        resumen, que cuesta una llamada en cada respuesta (por omisión, lo mismo que `usar_llm`)."""
         intencion = self.entender(pregunta, contexto, usar_llm)
         resp = {"pregunta": pregunta, "intencion": intencion, "tipo": None, "original": None,
                 "recomendaciones": [], "descartados": [], "plan_pedido": None, "avisos": [],
@@ -493,7 +496,7 @@ class Motor:
 
         resp["verificacion"] = self._verificar(resp)
         resp["texto"] = self._plantilla(resp)
-        if usar_llm and llm.disponible() and resp["tipo"] not in ("fuera_de_alcance",):
+        if (usar_llm if resumir is None else resumir) and llm.disponible() and resp["tipo"] not in ("fuera_de_alcance",):
             self._resumen_llm(resp)
         resp["contexto"] = {"pn": resp["original"]["pn"] if resp["original"] else
                             (resp["recomendaciones"][0]["pn"] if resp["recomendaciones"] else None)}
