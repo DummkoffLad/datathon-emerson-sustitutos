@@ -61,11 +61,11 @@ with st.sidebar:
 # ---------------------------------------------------------------- navegación
 n_carrito = len(estado.carrito())
 estado.PAGINAS.update({
-    "buscar": st.Page(cliente.buscar, title="Buscar pieza", icon=":material/search:", url_path="buscar", default=True),
+    "buscar": st.Page(cliente.buscar, title="Buscar pieza", icon=":material/search:", url_path="buscar"),
     "lista": st.Page(cliente.mi_lista, title="Revisar mi lista", icon=":material/checklist:", url_path="lista"),
     "cotizacion": st.Page(cliente.mi_cotizacion, title=f"Mi cotización ({n_carrito})" if n_carrito else "Mi cotización",
                           icon=":material/request_quote:", url_path="cotizacion"),
-    "asistente": st.Page(cliente.asistente, title="Asistente", icon=":material/forum:", url_path="asistente"),
+    "asistente": st.Page(cliente.asistente, title="Asistente", icon=":material/forum:", url_path="asistente", default=True),
     "alertas": st.Page(emerson.alertas, title="Alertas", icon=":material/notifications_active:", url_path="alertas"),
     "matriz": st.Page(emerson.matriz, title="Matriz", icon=":material/account_tree:", url_path="matriz"),
     "panorama": st.Page(emerson.panorama, title="Panorama", icon=":material/inventory_2:", url_path="panorama"),
@@ -73,7 +73,9 @@ estado.PAGINAS.update({
     "catalogo": st.Page(emerson.catalogo, title="Catálogo", icon=":material/menu_book:", url_path="catalogo"),
 })
 p = estado.PAGINAS
+# Menú corto para la demo: el chat es la entrada (también busca por part number). Buscar, Matriz, Panorama y
+# Catálogo siguen en el código; para mostrarlos, agrégalos de nuevo a esta lista.
 st.navigation({
-    "": [p["buscar"], p["lista"], p["cotizacion"], p["asistente"]],
-    "Emerson interno": [p["alertas"], p["matriz"], p["panorama"], p["evaluacion"], p["catalogo"]],
+    "": [p["asistente"], p["lista"]] + ([p["cotizacion"]] if n_carrito else []),
+    "Emerson": [p["alertas"], p["evaluacion"]],
 }, position="top").run()
