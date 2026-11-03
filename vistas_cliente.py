@@ -24,11 +24,6 @@ PREGUNTAS = [
     ("Sustituto de la NI USB-6001", "Necesitamos sustituir la NI USB-6001"),
     ("Microcontrolador con WiFi", "Necesito un microcontrolador con WiFi"),
 ]
-PREGUNTAS_AGENTE = [  # solo con el agente: preguntas que el motor solo no resuelve
-    ("Reemplazos para la E810 y el MPU-6050", "Necesito reemplazos para la tarjeta Intel E810 y para el sensor MPU-6050"),
-    ("¿Qué descontinuados tienen sustituto?", "¿Qué productos descontinuados tienen sustituto con stock?"),
-    ("Necesito 60 H100", "Necesito 60 GPUs H100 para un cluster de entrenamiento"),
-]
 
 
 def _cantidad(resp: dict) -> int:
@@ -45,11 +40,7 @@ def _paquete_de(rec: dict, unidades: int, original: dict | None) -> str:
 
 def _acciones(rec: dict, unidades: int, original: dict | None, clave: str):
     c1, c2, c3 = st.columns([1.1, 2, 2], vertical_alignment="bottom")
-    stock = rec.get("stock") or 0
-    n = c1.number_input("Cantidad", min_value=1, value=max(1, min(unidades, stock)) if stock else unidades,
-                        max_value=stock if stock >= 1 else None, step=1, key=f"cant_{clave}")
-    if stock and unidades > stock:
-        c1.caption(f"Pediste {unidades:,}; hay {stock:,} en stock.")
+    n = c1.number_input("Cantidad", min_value=1, value=unidades, step=1, key=f"cant_{clave}")
     reemplaza = original["pn"] if original and original["status"] != "ACTIVE" else None
     if c2.button("Agregar a mi cotización", type="primary", icon=":material/add_shopping_cart:",
                  key=f"add_{clave}", width="stretch"):
@@ -232,7 +223,7 @@ def mi_cotizacion():
          'o mándalo a un asesor.</div>')
     if not items:
         html(ui.vacio("Tu cotización está vacía", "Busca una pieza y agrégala desde su ficha."))
-        st.page_link(estado.PAGINAS["asistente"], label="Buscar una pieza", icon=":material/search:")
+        st.page_link(estado.PAGINAS["buscar"], label="Buscar una pieza", icon=":material/search:")
         return
     productos = estado.motor().productos
     total = 0.0
@@ -242,9 +233,7 @@ def mi_cotizacion():
             c1, c2, c3, c4 = st.columns([5, 1.3, 1.4, 1], vertical_alignment="center")
             with c1:
                 html(ui.item_carrito(p, item))
-            tope = p["stock"] or None
-            item["unidades"] = int(c2.number_input("Cantidad", min_value=1, max_value=tope,
-                                                   value=min(item["unidades"], tope or item["unidades"]), step=1,
+            item["unidades"] = int(c2.number_input("Cantidad", min_value=1, value=item["unidades"], step=1,
                                                    key=f"carrito_{item['pn']}", label_visibility="collapsed"))
             subtotal = (p["precio_usd"] or 0) * item["unidades"]
             total += subtotal
@@ -298,9 +287,8 @@ def asistente():
             st.session_state["mensajes"], st.session_state["contexto"], st.session_state["historial"] = [], None, []
             st.rerun()
     else:
-        html('<div class="hero-empty"><h1>¿Qué pieza necesitas?</h1>'
-             '<p>Escribe el número de parte o describe lo que usabas. Si ya no se fabrica, te decimos con qué '
-             'reemplazarla, cuánto cuesta y cuántas hay.</p></div>')
+        html('<div class="hero-empty"><h1>¿No sabes el número de parte?</h1>'
+             '<p>Describe lo que necesitas o lo que usabas. El asistente busca en el catálogo y te explica qué cambia.</p></div>')
     for i, msg in enumerate(mensajes):
         html(ui.pregunta(msg["pregunta"]))
         _respuesta_agente(msg.get("agente"))
@@ -309,10 +297,9 @@ def asistente():
     pregunta = st.chat_input("Describe la pieza que necesitas")
     if not mensajes:
         with st.container(key="sugerencias"):
-            sugeridas = (PREGUNTAS_AGENTE + PREGUNTAS[:3]) if estado.agente_disponible() else PREGUNTAS
-            for inicio in range(0, len(sugeridas), 3):
+            for inicio in range(0, len(PREGUNTAS), 3):
                 for columna, (i, (etiqueta, consulta)) in zip(
-                        st.columns(3), enumerate(sugeridas[inicio:inicio + 3], start=inicio)):
+                        st.columns(3), enumerate(PREGUNTAS[inicio:inicio + 3], start=inicio)):
                     if columna.button(etiqueta, key=f"sug{i}", width="stretch"):
                         pregunta = consulta
     if pregunta:

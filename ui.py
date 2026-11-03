@@ -376,7 +376,7 @@ def puntos_recomendacion(rec: dict, original: dict | None) -> list[tuple[str, st
     return items
 
 
-def tabla_comparacion(rec: dict, original: dict, solo_diferencias: bool = True, max_filas: int | None = None) -> str:
+def tabla_comparacion(rec: dict, original: dict, solo_diferencias: bool = True) -> str:
     items = [i for i in rec.get("items", []) if i["original"] is not None or i["estado"] == "extra"]
     if solo_diferencias:
         visibles = [i for i in items if i["estado"] not in ("igual", "info") or
@@ -385,11 +385,6 @@ def tabla_comparacion(rec: dict, original: dict, solo_diferencias: bool = True, 
         visibles = items
     if not visibles:
         return ""
-    recortadas = 0
-    if max_filas and len(visibles) > max_filas:  # en la tarjeta: primero lo que se pierde o falta validar
-        prioridad = {"peor": 0, "distinto": 0, "desconocido": 1, "mejor": 2, "extra": 2}
-        recortadas = len(visibles) - max_filas
-        visibles = sorted(visibles, key=lambda i: prioridad.get(i["estado"], 3))[:max_filas]
     marca = {"mejor": ("up", "↑ mejor"), "extra": ("up", "+ agrega"), "peor": ("down", "↓ menor"),
              "distinto": ("diff", "≠ distinto"), "desconocido": ("q", "? sin dato"), "igual": ("q", "= igual")}
     filas = []
@@ -398,10 +393,8 @@ def tabla_comparacion(rec: dict, original: dict, solo_diferencias: bool = True, 
         nota = f"<small>{e(i['nota'])}</small>" if i.get("nota") and i["estado"] in ("peor", "distinto", "mejor") else ""
         filas.append(f"<tr><td class='l'>{e(i['etiqueta'])}</td><td>{e(i['original_txt'])}</td>"
                      f"<td>{e(i['sustituto_txt'])}{nota}</td><td class='d'><span class='dl {cls}'>{txt}</span></td></tr>")
-    ocultos = len(items) - len(visibles) - recortadas
-    notas = ([f"{recortadas} diferencias más"] if recortadas else []) + ([f"{ocultos} especificaciones iguales"] if ocultos else [])
-    pie_tabla = (f'<div class="hidden-note">+ {" · ".join(notas)} en «Por qué lo recomendamos»</div>'
-                 if notas else "")
+    ocultos = len(items) - len(visibles)
+    pie_tabla = f'<div class="hidden-note">+ {ocultos} especificaciones iguales</div>' if ocultos else ""
     return (f"<div class='tw'><table class='t'><tr><th>Especificación</th><th>{e(original['pn'])}</th>"
             f"<th>{e(rec['pn'])}</th><th></th></tr>" + "".join(filas) + "</table></div>" + pie_tabla)
 
@@ -420,7 +413,7 @@ def tarjeta_recomendacion(rec: dict, original: dict | None, cantidad: int | None
     cuerpo += _stats([(dinero(rec["precio_usd"]), "por pieza"), (num(rec["stock"]), "en stock"), tercera])
     cuerpo += puntos(puntos_recomendacion(rec, original))
     if original and rec.get("items"):
-        tabla = tabla_comparacion(rec, original, max_filas=4)
+        tabla = tabla_comparacion(rec, original)
         if tabla:
             cuerpo += f'<div class="sep"></div><div class="eyebrow" style="margin:0 10px 4px">Qué cambia</div>{tabla}'
     return f'<div class="card hero">{cuerpo}</div>'
