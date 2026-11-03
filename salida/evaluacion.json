@@ -1,5 +1,5 @@
 {
-  "casos": 37,
+  "casos": 39,
   "usar_llm": false,
   "sistema": {
     "acierto_top1": 100.0,
@@ -8,8 +8,8 @@
     "verificador_ok": 100.0
   },
   "baseline_rag_ingenuo": {
-    "acierto_top1": 38.2,
-    "sin_prohibidos": 82.4,
+    "acierto_top1": 38.9,
+    "sin_prohibidos": 80.6,
     "solo_activos": 100.0
   },
   "sistema_mismos_casos_que_baseline": {
@@ -18,20 +18,20 @@
     "solo_activos": 100.0
   },
   "latencia_ms": {
-    "p50": 0.4,
-    "max": 3.8
+    "p50": 0.2,
+    "max": 2.0
   },
   "por_grupo": {
     "activo": "1/1",
     "cantidad": "3/3",
     "descriptiva": "8/8",
     "idioma": "3/3",
-    "restriccion": "2/2",
+    "restriccion": "3/3",
     "seguridad": "2/2",
     "sin_sustituto": "3/3",
     "sustitucion": "8/8",
     "typo": "2/2",
-    "variante": "5/5"
+    "variante": "6/6"
   },
   "detalle": [
     {
@@ -156,8 +156,7 @@
       ],
       "obtenido": [
         "H100-SXM5",
-        "MI300X",
-        "RTX-4090"
+        "MI300X"
       ],
       "acierto_top1": true,
       "sin_prohibidos": true,
@@ -616,6 +615,41 @@
       "sin_prohibidos": true,
       "solo_activos": true,
       "tipo": "fuera_de_alcance",
+      "verificador_ok": true
+    },
+    {
+      "id": "red_plural",
+      "grupo": "variante",
+      "pregunta": "Busco tarjetas de red de 200GbE",
+      "esperado": [
+        "BCM57508",
+        "MCX75310AAS-NEAT"
+      ],
+      "obtenido": [
+        "MCX75310AAS-NEAT",
+        "BCM57508"
+      ],
+      "acierto_top1": true,
+      "sin_prohibidos": true,
+      "solo_activos": true,
+      "tipo": "busqueda",
+      "verificador_ok": true
+    },
+    {
+      "id": "gpu_data_center",
+      "grupo": "restriccion",
+      "pregunta": "¿Puedo poner RTX 4090 en lugar de las A100 de nuestro data center?",
+      "esperado": [
+        "H100-SXM5"
+      ],
+      "obtenido": [
+        "H100-SXM5",
+        "MI300X"
+      ],
+      "acierto_top1": true,
+      "sin_prohibidos": true,
+      "solo_activos": true,
+      "tipo": "sustituto_con_cambios",
       "verificador_ok": true
     }
   ],
@@ -1106,6 +1140,39 @@
       ],
       "acierto_top1": true,
       "sin_prohibidos": true,
+      "solo_activos": true
+    },
+    {
+      "id": "red_plural",
+      "grupo": "variante",
+      "pregunta": "Busco tarjetas de red de 200GbE",
+      "esperado": [
+        "BCM57508",
+        "MCX75310AAS-NEAT"
+      ],
+      "obtenido": [
+        "BCM57508",
+        "MCX75310AAS-NEAT",
+        "w9-3595X"
+      ],
+      "acierto_top1": true,
+      "sin_prohibidos": true,
+      "solo_activos": true
+    },
+    {
+      "id": "gpu_data_center",
+      "grupo": "restriccion",
+      "pregunta": "¿Puedo poner RTX 4090 en lugar de las A100 de nuestro data center?",
+      "esperado": [
+        "H100-SXM5"
+      ],
+      "obtenido": [
+        "RTX-4090",
+        "AGFB014R24A",
+        "MI300X"
+      ],
+      "acierto_top1": false,
+      "sin_prohibidos": false,
       "solo_activos": true
     }
   ]
