@@ -217,8 +217,10 @@ class Motor:
             intencion["pns"] = [contexto["pn"]]
             intencion["categoria"] = self.productos[contexto["pn"]]["categoria"]
             intencion["de_contexto"] = True
-        requisitos = self.extraer_requisitos(pregunta, intencion["categoria"], intencion["pns"]) \
-            + intencion.pop("requisitos_llm", [])
+        requisitos = self.extraer_requisitos(pregunta, intencion["categoria"], intencion["pns"])
+        # Las reglas ganan: del LLM solo entran atributos que las reglas no vieron.
+        vistos = {r["clave"] for r in requisitos}
+        requisitos += [r for r in intencion.pop("requisitos_llm", []) if r["clave"] not in vistos]
         if intencion["pns"]:
             # "la A100 SXM4" describe la pieza original, no es un requisito para el sustituto.
             no_activos = [pn for pn in intencion["pns"] if self.productos[pn]["status"] != "ACTIVE"]
@@ -262,6 +264,9 @@ class Motor:
                     valor = float(str(valor).replace(",", ""))
                 except ValueError:
                     continue
+                req["operador"] = ">=" if attr.comparacion == "mayor" else "<="
+            elif attr.comparacion == "conjunto" and str(valor).strip().lower() in ("1", "0", "true", "false", "yes", "sí", "si", "no"):
+                continue  # "RDMA == 1" no dice qué protocolo: no sirve como filtro
             elif attr.comparacion == "bool":
                 valor = str(valor).lower() in ("true", "sí", "si", "yes", "1")
             op = {"conjunto": "incluye", "tipo": "incluye" if attr.clave == "magnitudes" else "=="}.get(attr.comparacion, req.get("operador", ">="))
