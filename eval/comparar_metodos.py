@@ -1,7 +1,8 @@
 """Compara métodos de recomendación con el mismo set de preguntas y la misma calificación.
 
     python eval/comparar_metodos.py                                   # rag y motor (locales)
-    METODOS=rag,motor,motor_llm,agente_david python eval/comparar_metodos.py
+    METODOS=rag,motor,motor_llm,integral,agente_david python eval/comparar_metodos.py
+    SALIDA=salida/otra.json ...        # para no pisar una corrida anterior
 
 Conjuntos: eval/consultas.json (Santi), eval/casos_david.json (los 15 de David, convertidos)
 y eval/holdout.json (10 preguntas nuevas, escritas antes de ver salidas de ningún método).
@@ -228,8 +229,9 @@ def main():
             resultado["metodos"][m]["respaldo_motor_pct"] = pct([{"r": f != "agente"} for f in responder.fuentes], "r")
         resultado["detalle"] += filas
 
-    (RAIZ / "salida").mkdir(exist_ok=True)
-    (RAIZ / "salida" / "comparacion_metodos.json").write_text(json.dumps(resultado, ensure_ascii=False, indent=2), encoding="utf-8")
+    salida = Path(os.getenv("SALIDA") or RAIZ / "salida" / "comparacion_metodos.json")
+    salida.parent.mkdir(parents=True, exist_ok=True)
+    salida.write_text(json.dumps(resultado, ensure_ascii=False, indent=2), encoding="utf-8")
 
     n = resultado["casos"]
     print(f"\n| Método | Santi ({n['santi']}) | David ({n['david']}) | Hold-out ({n['holdout']}) | Total | "

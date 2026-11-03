@@ -265,8 +265,15 @@ class Motor:
                 except ValueError:
                     continue
                 req["operador"] = ">=" if attr.comparacion == "mayor" else "<="
-            elif attr.comparacion == "conjunto" and str(valor).strip().lower() in ("1", "0", "true", "false", "yes", "sí", "si", "no"):
-                continue  # "RDMA == 1" no dice qué protocolo: no sirve como filtro
+            elif attr.comparacion in ("conjunto", "tipo", "igual"):
+                # Solo valores que existen en el catálogo: el LLM inventaba "tipo == USB" o "clase incluye NVMe"
+                # y el motor descartaba todo. "RDMA == 1" tampoco dice qué protocolo.
+                conocidos = set()
+                for p in self.productos.values():
+                    v = (p["specs"].get(attr.clave) or {}).get("valor") if p["categoria"] == intencion["categoria"] else None
+                    conocidos |= {str(x).lower() for x in (v if isinstance(v, (list, tuple, set)) else [v]) if x is not None}
+                if str(valor).strip().lower() not in conocidos:
+                    continue
             elif attr.comparacion == "bool":
                 valor = str(valor).lower() in ("true", "sí", "si", "yes", "1")
             op = {"conjunto": "incluye", "tipo": "incluye" if attr.clave == "magnitudes" else "=="}.get(attr.comparacion, req.get("operador", ">="))
