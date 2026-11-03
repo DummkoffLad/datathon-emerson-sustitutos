@@ -86,6 +86,12 @@ header[data-testid="stHeader"]{background:var(--page); border-bottom:0;}
 
 /* ---------- conversación ---------- */
 .ask{display:flex; justify-content:flex-end; margin:26px 0 8px;}
+/* "Escribiendo…": tres puntos que laten mientras el motor o el agente buscan. */
+.escribiendo{display:flex; gap:5px; padding:10px 2px;}
+.escribiendo span{width:7px; height:7px; border-radius:50%; background:var(--muted); animation:latido 1.2s ease-in-out infinite;}
+.escribiendo span:nth-child(2){animation-delay:.2s;} .escribiendo span:nth-child(3){animation-delay:.4s;}
+@keyframes latido{0%,80%,100%{opacity:.25;} 40%{opacity:1;}}
+@media (prefers-reduced-motion: reduce){.escribiendo span{animation:none; opacity:.6;}}
 .ask span{background:var(--ink); color:#fff; border-radius:16px 16px 4px 16px; padding:9px 14px;
   font-size:14px; max-width:78%; line-height:1.45;}
 .orig{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; font-size:13.5px; color:var(--ink2); margin:2px 0 4px;}
@@ -191,6 +197,10 @@ table.t tr.total td{font-weight:650; border-top:1px solid var(--line);}
 .obs{display:flex; gap:16px; align-items:flex-start; justify-content:space-between; background:var(--surface);
   border:1px solid var(--line); border-left:3px solid var(--crit); border-radius:14px; padding:14px 18px; margin:16px 0 6px;}
 .obs.nrnd{border-left-color:var(--warn);}
+.obs-mini .obs{padding:8px 14px; margin:8px 0 4px; border-radius:10px; align-items:center;}
+.obs-mini .obs .eyebrow{font-size:10px;}
+.obs-mini .obs .t{font-size:14px; margin:0;}
+.obs-mini .obs .m, .obs-mini .obs .h-sub{font-size:12px; margin-top:1px;}
 .obs .t{font-size:16px; font-weight:650; color:var(--ink); margin:2px 0;}
 .obs .m{font-size:13px; color:var(--ink2); margin-top:4px;}
 .then{font-size:13px; color:var(--ink2); margin:14px 2px 0; font-weight:600;}
@@ -238,16 +248,6 @@ table.t tr.total td{font-weight:650; border-top:1px solid var(--line);}
 .bar .val{font-size:12.5px; color:var(--ink); font-variant-numeric:tabular-nums; text-align:right;}
 
 /* ---------- portada ---------- */
-.hero-empty{text-align:center; padding:72px 0 22px;}
-.hero-empty h1{font-size:32px; font-weight:700; letter-spacing:-.02em; color:var(--ink); margin:0 0 10px; padding:0;}
-.hero-empty p{font-size:15px; color:var(--ink2); margin:0 auto; max-width:520px; line-height:1.55;}
-.st-key-sugerencias button{background:var(--surface); border:1px solid var(--line); border-radius:12px;
-  min-height:54px; justify-content:flex-start; text-align:left; padding:10px 14px;}
-.st-key-sugerencias button p{font-size:13.5px; color:var(--ink2); text-align:left; white-space:normal;
-  overflow:visible; text-overflow:clip; line-height:1.35;}
-.st-key-sugerencias button div{overflow:visible; justify-content:flex-start;}
-.st-key-sugerencias button:hover{border-color:#9ec5f4; background:#f5f9fe;}
-.st-key-sugerencias button:hover p{color:var(--ink);}
 .brand{display:flex; align-items:center; gap:10px; margin:4px 0 18px;}
 .brand .logo{width:32px; height:32px; border-radius:9px; background:var(--ink); color:#fff; display:flex; align-items:center;
   justify-content:center; font-weight:800; font-size:15px;}
@@ -353,6 +353,9 @@ def _encabezado(eyebrow: str, titulo: str, pn: str, fabricante: str, badge: str)
 
 
 # ---------------------------------------------------------------- respuesta del asistente
+ESCRIBIENDO = '<div class="escribiendo"><span></span><span></span><span></span></div>'
+
+
 def pregunta(texto: str) -> str:
     return f'<div class="ask"><span>{e(texto)}</span></div>'
 
@@ -448,7 +451,9 @@ def tarjeta_recomendacion(rec: dict, original: dict | None, cantidad: int | None
 def fila_alternativa(rec: dict) -> str:
     perdidas = rec.get("perdidas") or []
     reqs = rec.get("requisitos", [])
-    if perdidas:
+    if rec.get("explicacion"):  # lista de sustitutos: el PN y, abajo, qué gana y qué cambia
+        detalle = f'</div><div class="d">{e(rec["explicacion"])}'
+    elif perdidas:
         i = perdidas[0]
         detalle = f"{e(i['etiqueta'])}: {e(i['nota'] or i['sustituto_txt'])}"
     elif rec.get("grado") == "A":
