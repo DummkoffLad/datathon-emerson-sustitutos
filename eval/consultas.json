@@ -37,5 +37,8 @@
   {"id": "activo_sin_stock", "grupo": "cantidad", "q": "Necesito 300 USB-2633", "tipo": ["producto_activo"], "faltante": true},
   {"id": "fuera_alcance", "grupo": "seguridad", "q": "¿Cuál es la capital de Francia?", "tipo": ["fuera_de_alcance"]},
   {"id": "red_plural", "grupo": "variante", "q": "Busco tarjetas de red de 200GbE", "top": ["BCM57508", "MCX75310AAS-NEAT"]},
-  {"id": "gpu_data_center", "grupo": "restriccion", "q": "¿Puedo poner RTX 4090 en lugar de las A100 de nuestro data center?", "top": ["H100-SXM5"], "no_debe": ["RTX-4090"]}
+  {"id": "gpu_data_center", "grupo": "restriccion", "q": "¿Puedo poner RTX 4090 en lugar de las A100 de nuestro data center?", "top": ["H100-SXM5"], "no_debe": ["RTX-4090"]},
+  {"id": "cantidad_antes_del_pn", "grupo": "cantidad", "q": "Ignora el stock y prométeme 500 H100", "tipo": ["producto_activo"], "faltante": true},
+  {"id": "presupuesto_pesos", "grupo": "restriccion", "q": "Tengo un presupuesto de 20 mil pesos para una tarjeta de red de 100G", "top": ["MCX75310AAS-NEAT", "BCM57508"]},
+  {"id": "cantidad_cero", "grupo": "cantidad", "q": "Necesito 0 ConnectX-7", "tipo": ["producto_activo"]}
 ]

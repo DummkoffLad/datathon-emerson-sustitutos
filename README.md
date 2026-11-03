@@ -30,17 +30,17 @@ Emerson se adelanta ──► alerta por cliente con pieza obsoleta instalada �
 
 | | Asistente | RAG típico (baseline) |
 |---|---|---|
-| Acierto del primer sustituto (36 casos) | **100%** | 38.9% |
-| Nunca recomienda algo que no cumple la función | **100%** | 80.6% |
+| Acierto del primer sustituto (37 casos) | **100%** | 40.5% |
+| Nunca recomienda algo que no cumple la función | **100%** | 81.1% |
 | Sólo recomienda productos ACTIVE | **100%** | 100% |
-| Respuestas aprobadas por el verificador (39 casos) | **100%** | — |
+| Respuestas aprobadas por el verificador (42 casos) | **100%** | — |
 | Latencia (sin LLM) | < 1 ms | — |
 
-Las 39 consultas de [eval/consultas.json](eval/consultas.json) cubren:
+Las 42 consultas de [eval/consultas.json](eval/consultas.json) cubren:
 - sustitución por part number y por descripción;
 - typos ("E801", "MPU6500") y preguntas en inglés;
 - restricciones de presupuesto y de capacidad (DAC, iWARP);
-- cantidad mayor que el stock;
+- cantidad mayor que el stock, cantidad escrita antes del part number («prométeme 500 H100») y presupuesto en pesos;
 - piezas sin sustituto y prompt injection.
 
 El set lo armamos nosotros a partir de los datasheets. Sirve como prueba de regresión, no como benchmark independiente.
@@ -48,7 +48,7 @@ El set lo armamos nosotros a partir de los datasheets. Sirve como prueba de regr
 ### Comparación de métodos (64 casos, misma calificación para todos)
 
 Evaluamos cinco formas de resolver el reto con las mismas preguntas:
-- las 39 de este repo;
+- las 39 que tenía este repo en ese momento;
 - las 15 del agente de [David](https://github.com/David-Espinoza2007/datathon-micai-2026-emerson), convertidas a este formato en [eval/casos_david.json](eval/casos_david.json);
 - **10 de hold-out**, escritas antes de ver la salida de cualquier método: [eval/holdout.json](eval/holdout.json).
 

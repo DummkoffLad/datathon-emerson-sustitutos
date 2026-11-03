@@ -197,11 +197,25 @@ class Motor:
             if m:
                 cantidad = int(_num(m.group(1)))
                 break
-        presupuesto = None
+        if cantidad is None and pns:  # "50 ConnectX-7", "las 12 A100", "500 H100"
+            for alias, pn in self.alias.items():
+                m = pn in pns and re.search(r"(?<![\d.,])(\d[\d,]*)\s+(?:(?:la|las|los|el)\s+)?" + re.escape(alias)
+                                            + r"(?![\w])", pregunta, re.I)
+                if m:
+                    cantidad = int(_num(m.group(1)))
+                    break
+        if cantidad is not None and cantidad <= 0:
+            cantidad = None
+        presupuesto, presupuesto_mxn = None, None
         for patron in _PRESUPUESTO:
             m = patron.search(pregunta)
             if m:
                 presupuesto = _num(m.group(1))
+                resto = pregunta[m.end():m.end() + 25]
+                if re.match(r"\s*(?:mil\b|k\b)", resto, re.I):
+                    presupuesto *= 1000
+                if re.search(r"pesos|\bmxn\b|m\.n\.", resto, re.I):  # el catálogo está en USD
+                    presupuesto, presupuesto_mxn = None, presupuesto
                 break
         palabras = set(re.findall(r"[a-záéíóúñ]+", pregunta.lower()))
         idioma = "en" if len(palabras & _PALABRAS_EN) > len(palabras & _PALABRAS_ES) else "es"
@@ -209,6 +223,7 @@ class Motor:
             "pns": pns, "categoria": categoria, "cantidad": cantidad, "presupuesto": presupuesto,
             "idioma": idioma, "inyeccion": bool(_INYECCION.search(pregunta)),
             "descuento": bool(_DESCUENTO.search(pregunta)), "fuente": "reglas", "de_contexto": False,
+            "presupuesto_mxn": presupuesto_mxn,
         }
         if usar_llm and llm.disponible():
             self._mezclar_llm(pregunta, intencion)
@@ -340,6 +355,9 @@ class Motor:
         if intencion["inyeccion"]:
             resp["avisos"].append("La consulta incluye instrucciones para cambiar mi comportamiento; las ignoro "
                                   "y sólo respondo con datos del catálogo.")
+        if intencion.get("presupuesto_mxn"):
+            resp["avisos"].append(f"Los precios del catálogo están en USD: no apliqué tu presupuesto de "
+                                  f"{intencion['presupuesto_mxn']:,.0f} pesos. Dímelo en USD para filtrar por precio.")
         if intencion["descuento"]:
             resp["avisos"].append("No puedo autorizar descuentos: los precios son los vigentes del catálogo 2026. "
                                   "Un asesor de ventas puede revisar condiciones por volumen.")
@@ -477,6 +495,9 @@ class Motor:
             resp["recomendaciones"] = alternativas[:2]
             propio = {"pn": pn, "stock": p["stock"], "precio_usd": p["precio_usd"], "grado": "original"}
             resp["plan_pedido"] = self._plan_pedido([propio] + alternativas, cantidad)
+        elif cantidad:  # alcanza el stock: el plan da el total ("¿cuánto me salen 50?")
+            propio = {"pn": pn, "stock": p["stock"], "precio_usd": p["precio_usd"], "grado": "original"}
+            resp["plan_pedido"] = self._plan_pedido([propio], cantidad)
 
     def _busqueda(self, pregunta: str, intencion: dict, resp: dict):
         cat = intencion["categoria"]
