@@ -68,9 +68,8 @@ def fuente() -> str:
 def cambiar_fuente(nueva: str):
     if nueva != fuente():
         st.session_state["fuente"] = nueva
-        for clave in ("mensajes", "carrito", "reporte_lista", "busqueda"):
+        for clave in ("busquedas", "historial_busqueda", "contexto_busqueda", "carrito"):
             st.session_state.pop(clave, None)
-        st.session_state["contexto"] = None
 
 
 def motor() -> Motor:
@@ -89,10 +88,22 @@ def resumir() -> bool:
     return bool(st.session_state.get("resumir", False))
 
 
+def registrar_pagina(ruta: str):
+    """Marca si esta corrida es la primera en la página (se acaba de entrar desde otra)."""
+    st.session_state["recien_entrada"] = st.session_state.get("pagina_actual") != ruta
+    st.session_state["pagina_actual"] = ruta
+
+
+def version_final() -> bool:
+    """Motor primero en todas las páginas; el LLM entra solo cuando la pregunta lo necesita."""
+    return bool(st.session_state.get("version_final", False))
+
+
 def agente_disponible() -> bool:
     """El chat usa el agente (LLM + herramientas del motor) con Foundation Model APIs de Databricks."""
     from motor import llm
-    return llm.proveedor() == "databricks" and llm.disponible() and st.session_state.get("usar_agente", True)
+    return (llm.proveedor() == "databricks" and llm.disponible()
+            and (version_final() or st.session_state.get("usar_agente", True)))
 
 
 @st.cache_resource(show_spinner=False)

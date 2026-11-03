@@ -240,10 +240,11 @@ class Motor:
             if m:
                 cantidad = int(_num(m.group(1)))
                 break
-        if cantidad is None and pns:  # "50 ConnectX-7", "las 12 A100", "500 H100"
+        if cantidad is None and pns:  # "50 ConnectX-7", "las 12 A100", "500 H100", "40 Intel E810"
             for alias, pn in self.alias.items():
-                m = pn in pns and re.search(r"(?<![\d.,])(\d[\d,]*)\s+(?:(?:la|las|los|el)\s+)?" + re.escape(alias)
-                                            + r"(?![\w])", pregunta, re.I)
+                marca = re.escape(self.productos[pn]["fabricante"].split()[0]) if pn in pns else ""
+                m = pn in pns and re.search(r"(?<![\d.,])(\d[\d,]*)\s+(?:(?:la|las|los|el)\s+)?(?:" + marca + r"\s+)?"
+                                            + re.escape(alias) + r"(?![\w])", pregunta, re.I)
                 if m:
                     cantidad = int(_num(m.group(1)))
                     break
@@ -545,6 +546,8 @@ class Motor:
                 viables.append(rec)
 
         resp["recomendaciones"] = viables[:3]
+        for rec in resp["recomendaciones"]:
+            rec["explicacion"] = explicar(rec)
         if original["status"] == "ACTIVE":
             resp["tipo"] = "comparacion"
         elif not viables:
@@ -694,6 +697,7 @@ class Motor:
             hechos["recomendaciones"].append({
                 "pn": rec["pn"], "descripcion": rec["descripcion"], "grado": rec.get("grado"),
                 "grado_txt": rec.get("grado_txt"), "precio_usd": rec["precio_usd"], "stock": rec["stock"],
+                "explicacion": rec.get("explicacion"),
                 "perdidas": [f"{i['etiqueta']}: {i['nota']}" for i in rec.get("perdidas", [])],
                 "ganancias": [f"{i['etiqueta']}: {i['original_txt']} → {i['sustituto_txt']}" for i in rec.get("ganancias", [])][:5],
                 "recomendado_por_fabricante": any(r["tipo"] == "recomendado_por_fabricante" for r in rec.get("relaciones", [])),
@@ -703,7 +707,17 @@ class Motor:
 
     def _resumen_llm(self, resp: dict):
         hechos = self._hechos(resp)
-        texto = llm.resumir(resp["pregunta"], hechos, resp["intencion"]["idioma"])
+        por_sustituto = bool(resp["original"] and resp["original"]["status"] != "ACTIVE" and resp["recomendaciones"])
+        textos = {}
+        if por_sustituto:  # una intro y un párrafo por sustituto, que la vista intercala con las tarjetas
+            salida = llm.explicar_sustitutos(resp["pregunta"], hechos, resp["intencion"]["idioma"])
+            pns = {r["pn"] for r in resp["recomendaciones"]}
+            textos = {s["pn"]: s["texto"].strip() for s in (salida or {}).get("sustitutos", [])
+                      if s.get("pn") in pns and s.get("texto")}
+            intro = ((salida or {}).get("intro") or "").strip()
+            texto = "\n\n".join([intro] + list(textos.values())) if intro and textos else None
+        else:
+            texto = llm.resumir(resp["pregunta"], hechos, resp["intencion"]["idioma"])
         resp["llm"]["error"] = llm.ultimo_error()
         if not texto:
             return
@@ -723,7 +737,8 @@ class Motor:
             "check": "resumen del LLM sólo usa part numbers y montos verificados", "ok": ok,
             "detalle": ", ".join(inventados + [f"${m:,.2f}" for m in montos_malos])})
         if ok:
-            resp["resumen_llm"] = texto
+            resp["resumen_llm"] = intro if por_sustituto else texto
+            resp["textos_llm"] = textos
             resp["llm"]["usado"] = True
             resp["texto"] = texto + "\n\n---\n\n" + resp["texto"]
         else:
@@ -796,6 +811,32 @@ def _bloque_recomendacion(rec: dict, original: dict | None, titulo: str, cantida
     return lineas
 
 
+def explicar(rec: dict) -> str:
+    """Una o dos frases para el cliente: lo que gana el sustituto y lo que cambia frente al original."""
+    pros = []
+    if any(r["tipo"] in ("recomendado_por_fabricante", "declarado_por_el_sustituto") for r in rec.get("relaciones", [])):
+        pros.append("el fabricante lo indica como reemplazo")
+    pros += [f"{i['etiqueta']} {i['original_txt']} → {i['sustituto_txt']}"
+             for i in rec.get("ganancias", []) if i["estado"] == "mejor"][:2]
+    if not pros and rec.get("grado") == "A":
+        pros.append("iguala o supera todas las especificaciones verificables")
+    # La nota ya se explica sola ("núcleo distinto (…)"), salvo cuando es una cifra ("30% del original").
+    cambia = [i["nota"] if i["nota"] and not re.match(r"[\d+\-−]", i["nota"])
+              else f"{i['etiqueta']}: {i['nota'] or i['original_txt'] + ' → ' + i['sustituto_txt']}"
+              for i in rec.get("perdidas", [])][:2]
+    validar = [i["etiqueta"] for i in rec.get("a_validar", [])]
+    frases = []
+    if pros:
+        frases.append("A favor: " + "; ".join(pros) + ".")
+    if cambia:
+        frases.append("Cambia: " + "; ".join(cambia) + ".")
+    elif rec.get("grado") in ("A", "B"):
+        frases.append("Sin pérdidas frente al original.")
+    if validar:
+        frases.append("Validar: " + ", ".join(validar[:3]) + ".")
+    return " ".join(frases)
+
+
 def _tabla(rec: dict, original: dict) -> list[str]:
     items = [i for i in rec.get("items", []) if i["estado"] != "info" or i["original"] is not None]
     if not items:
@@ -843,11 +884,26 @@ def redactar(resp: dict, productos: dict[str, dict]) -> str:
             if resp.get("siguiente_paso"):
                 partes.append(f"**Siguiente paso:** {resp['siguiente_paso']}")
         elif t == "sustituto_con_cambios":
-            partes.append("No hay un reemplazo directo. La opción más cercana del catálogo activo **requiere cambios importantes**:")
+            partes.append("No hay un reemplazo directo: las opciones del catálogo activo **requieren cambios importantes**.")
         elif t == "comparacion":
             partes.append("Comparación solicitada:")
 
-    for n, rec in enumerate(resp["recomendaciones"]):
+    # Pieza que ya no está activa: aviso y lista corta de sustitutos, cada uno con su explicación.
+    lista_ligera = bool(o and o["status"] != "ACTIVE" and t in ("sustitucion", "sustituto_con_cambios"))
+    if lista_ligera:
+        recs = resp["recomendaciones"]
+        estado = "" if o["status"] == "NRND" else "Ya no se fabrica. "
+        partes.append(estado + ("Este es el sustituto posible:" if len(recs) == 1
+                                               else f"Estos son los {len(recs)} sustitutos posibles:"))
+        lineas = []
+        for n, rec in enumerate(recs, start=1):
+            linea = (f"{n}. **{rec['descripcion']}** (`{rec['pn']}`) · Grado {rec['grado']} ({rec['grado_txt'].lower()}) · "
+                     f"{_dinero(rec['precio_usd'])} USD · {rec['stock']:,} en stock")
+            if cantidad and not rec.get("cubre_cantidad"):
+                linea += " (el stock no alcanza)"
+            lineas.append(linea + (f"  \n   {rec['explicacion']}" if rec.get("explicacion") else ""))
+        partes.append("\n".join(lineas))
+    for n, rec in enumerate([] if lista_ligera else resp["recomendaciones"]):
         titulo = "Recomendación" if n == 0 else f"Alternativa {n}"
         if t == "producto_activo":
             titulo = f"Alternativa {n + 1}"
@@ -858,7 +914,7 @@ def redactar(resp: dict, productos: dict[str, dict]) -> str:
                 partes.append("\n".join(tabla))
 
     plan = resp["plan_pedido"]
-    if plan and plan["lineas"]:
+    if plan and plan["lineas"] and not (t == "producto_activo" and not resp["recomendaciones"]):
         lineas = [f"**Plan de pedido para {plan['cantidad']:,} unidades**", "| Part number | Unidades | Precio | Subtotal |", "|---|---|---|---|"]
         for l in plan["lineas"]:
             lineas.append(f"| `{l['pn']}` | {l['unidades']:,} | {_dinero(l['precio_usd'])} | {_dinero(l['subtotal_usd'])} |")

@@ -240,10 +240,8 @@ PDFs ─► 1 Parsing ─► 2 Estructura y calidad ─► 3 Índice ─► 4 Co
 **La app** ([app.py](app.py)) tiene dos vistas en la barra de arriba.
 
 Para el cliente ([vistas_cliente.py](vistas_cliente.py)):
-- **Buscar pieza:** ficha del producto buscado; si ya no se fabrica, el reemplazo con lo que cambia, botón de cotización y alternativas. Si no hay reemplazo, "un asesor te consigue uno".
-- **Revisar mi lista:** sube un Excel o CSV (o pega la lista) y recibe semáforo, reemplazo, costo y plan de pedido por pieza ([lista.py](src/motor/lista.py)).
+- **Buscar pieza:** ficha del producto buscado; si ya no se fabrica, los sustitutos con lo que cambia cada uno, botón de cotización y plan de pedido. Si no hay reemplazo, "un asesor te consigue uno". Recuerda la pieza anterior ("¿y si necesito 150?") y, si adjuntas un Excel o CSV o pegas varias líneas, revisa la lista completa: semáforo, reemplazo, costo y plan de pedido por pieza ([lista.py](src/motor/lista.py)).
 - **Mi cotización:** partidas, cantidades y total; descarga el **paquete de migración** (cotización + guía de validación por reemplazo, [paquete.py](src/motor/paquete.py)) o mándalo a un asesor.
-- **Asistente:** chat para quien no sabe el número de parte.
 
 Emerson interno ([vistas_emerson.py](vistas_emerson.py)):
 - **Alertas:** cruza la base instalada con la matriz: clientes afectados, venta posible, correo listo por cliente y solicitudes que llegaron de la vista del cliente ([alertas.py](src/motor/alertas.py)). La base instalada es de **ejemplo, con clientes ficticios** ([datos/clientes_demo.csv](datos/clientes_demo.csv)).
@@ -284,7 +282,7 @@ En la app, la barra lateral tiene un selector **"Fuente de datos → Con product
 1. **El cliente busca "A100":** ya no se recomienda para equipos nuevos y quedan 12 para mantenimiento. El reemplazo es la H100, pero con grado C: otro zócalo (SXM4 → SXM5) y +75% de consumo. Se agrega a la cotización.
 2. **Busca "Intel E810":** ConnectX-7, grado B, recomendado por Intel en su datasheet. Pierde NVGRE y PTP queda "a validar". Se descarga el paquete de migración con la guía para su ingeniero.
 3. **Busca "MPU-6050":** no hay reemplazo; el BME680 se descarta porque mide gas y humedad, no aceleración ni giro. Clic en "Quiero que un asesor me consiga uno".
-4. **Revisar mi lista → lista de ejemplo:** 9 piezas, 8 en riesgo, 2 sin reemplazo, costo total y Excel.
+4. **Buscar pieza → Lista de ejemplo:** 9 piezas, 8 en riesgo, 2 sin reemplazo, costo total y Excel.
 5. **Emerson interno → Alertas:** 6 clientes con piezas obsoletas instaladas, venta posible y correo listo por cliente. Arriba aparece la solicitud del paso 3.
 6. **Escalabilidad:** en la barra lateral se cambia la fuente a "Con productos nuevos (demo)". Las alertas marcan "Nuevo en catálogo": la E810 y el MPU-6050 ya tienen reemplazo, sin cambiar una línea de código.
 7. **Evaluación:** sistema contra RAG ingenuo.
@@ -313,7 +311,7 @@ src/motor/             motor: pdfs, catalogo, datasheets, taxonomia, specs, enri
                        agente (LLM con herramientas del motor + verificador)
 pipeline.py            PDFs -> salida/*.csv + resumen.json
 app.py                 navegación de la app
-vistas_cliente.py      buscar pieza, mi lista, mi cotización, asistente
+vistas_cliente.py      buscar pieza (y listas), mi cotización
 vistas_emerson.py      alertas, matriz, panorama, evaluación, catálogo
 estado.py, ui.py       estado compartido y componentes visuales
 app.yaml, .streamlit/  arranque en Databricks Apps y tema visual

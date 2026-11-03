@@ -10,17 +10,21 @@ import html
 
 CSS = """
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300..700&display=swap');
+/* Paleta y formas tomadas de gemini.google.com (medidas el 2026-11-03); el azul fuerte del borde es el del logo de Emerson. */
 :root{
-  --surface:#fcfcfb; --page:#f9f9f7; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781;
-  --line:#e1e0d9; --line-soft:#efeee9; --wash:#f4f3ef; --accent:#2a78d6;
+  --surface:#ffffff; --page:#faf9f9; --ink:#1f1f1f; --ink2:#444746; --muted:#5f6368;
+  --line:#e1e3e1; --line-soft:#efeee9; --wash:#f2f0f0; --accent:#0b57d0;
   --good:#0ca30c; --good-text:#006300; --warn:#fab219; --warn-text:#8a5a00;
   --crit:#d03b3b; --crit-text:#a32828;
+  --pill:#9dd2ff; --shadow:0 2px 8px -2px rgba(0,0,0,.16);
+  --borde:#9fd0ff; --borde-fuerte:#124885; --halo:rgba(70,172,255,.30); --brillo:#c4e2fd;
 }
-html, body, .stApp, .stMarkdown, button, input, textarea, select{
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif !important;
+html, body, .stApp, .stMarkdown, [data-testid="stMarkdownContainer"], button, input, textarea, select, h1, h2, h3, h4, h5, h6, p, li, label, td, th{
+  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif !important;
 }
-.stApp{background:var(--page);}
-header[data-testid="stHeader"]{background:var(--page); border-bottom:1px solid var(--line);}
+.stApp{background:radial-gradient(ellipse 640px 400px at 50% 38%, var(--brillo) 0%, rgba(196,226,253,.45) 50%, transparent 100%) fixed, var(--page);}
+header[data-testid="stHeader"]{background:var(--page); border-bottom:0;}
 .stAppDeployButton, #MainMenu, footer, [data-testid="stStatusWidget"]{display:none !important;}
 .block-container{padding-top:5.2rem; padding-bottom:6rem; max-width:1040px;}
 [data-testid="stSidebar"]{background:var(--surface); border-right:1px solid var(--line);}
@@ -35,8 +39,30 @@ header[data-testid="stHeader"]{background:var(--page); border-bottom:1px solid v
 [data-testid="stExpander"] details{border:1px solid var(--line); border-radius:12px; background:var(--surface);}
 [data-testid="stExpander"] summary p{font-size:13.5px; color:var(--ink2);}
 [data-testid="stDataFrame"]{border:1px solid var(--line); border-radius:10px; overflow:hidden;}
-.stButton button, .stDownloadButton button{border-radius:10px; font-size:13.5px;}
+.stButton button, .stDownloadButton button{border-radius:9999px; font-size:13.5px;}
 [data-testid="stChatInput"] textarea{font-size:15px;}
+
+/* ---------- barra de búsqueda: píldora con un borde fino que brilla ---------- */
+@property --angulo{syntax:"<angle>"; inherits:false; initial-value:0deg;}
+@keyframes recorrer{to{--angulo:360deg;}}
+.st-key-barra{max-width:760px; margin:4px auto 0;}
+.st-key-barra [data-testid="stChatInput"] > div{
+  border-radius:32px; border:1px solid transparent !important; padding:16px 14px 16px 18px;
+  background:linear-gradient(var(--surface), var(--surface)) padding-box,
+    linear-gradient(100deg, var(--borde), var(--borde-fuerte) 50%, var(--borde)) border-box;
+  box-shadow:var(--shadow), 0 0 14px -2px var(--halo); transition:box-shadow .28s cubic-bezier(.4,0,.2,1);
+}
+.st-key-barra [data-testid="stChatInput"] > div:focus-within{box-shadow:var(--shadow), 0 0 22px 0 var(--halo);}
+.st-key-barra textarea{font-size:17px !important;}
+.st-key-barra textarea::placeholder{color:var(--muted);}
+.st-key-barra [data-testid="stChatInputSubmitButton"]{width:36px; height:36px; border-radius:9999px;}
+.st-key-barra [data-testid="stChatInputSubmitButton"]:not(:disabled){background:var(--pill); color:#000;}
+@media (prefers-reduced-motion: reduce){.st-key-barra [data-testid="stChatInput"] > div{animation:none !important;}}
+.st-key-frecuentes{max-width:760px; margin:0 auto;}
+.st-key-frecuentes [data-testid="stButtonGroup"], .st-key-frecuentes [data-testid="stButtonGroup"] > div{justify-content:center;}
+.st-key-frecuentes button{background:var(--wash) !important; border:0 !important; color:var(--ink2);}
+.st-key-frecuentes button:hover{box-shadow:var(--shadow); color:var(--ink);}
+.legal{text-align:center; font-size:12px; line-height:17px; color:var(--muted); margin:56px auto 0; max-width:760px;}
 [data-testid="stBottomBlockContainer"]{background:var(--page);}
 
 /* ---------- tipografía ---------- */
@@ -60,6 +86,12 @@ header[data-testid="stHeader"]{background:var(--page); border-bottom:1px solid v
 
 /* ---------- conversación ---------- */
 .ask{display:flex; justify-content:flex-end; margin:26px 0 8px;}
+/* "Escribiendo…": tres puntos que laten mientras el motor o el agente buscan. */
+.escribiendo{display:flex; gap:5px; padding:10px 2px;}
+.escribiendo span{width:7px; height:7px; border-radius:50%; background:var(--muted); animation:latido 1.2s ease-in-out infinite;}
+.escribiendo span:nth-child(2){animation-delay:.2s;} .escribiendo span:nth-child(3){animation-delay:.4s;}
+@keyframes latido{0%,80%,100%{opacity:.25;} 40%{opacity:1;}}
+@media (prefers-reduced-motion: reduce){.escribiendo span{animation:none; opacity:.6;}}
 .ask span{background:var(--ink); color:#fff; border-radius:16px 16px 4px 16px; padding:9px 14px;
   font-size:14px; max-width:78%; line-height:1.45;}
 .orig{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; font-size:13.5px; color:var(--ink2); margin:2px 0 4px;}
@@ -159,12 +191,16 @@ table.t tr.total td{font-weight:650; border-top:1px solid var(--line);}
 .none{font-size:13px; color:var(--crit-text);}
 
 /* ---------- vista cliente ---------- */
-.search-hero{padding:34px 0 6px;}
-.search-hero h1{font-size:30px; font-weight:700; letter-spacing:-.02em; color:var(--ink); margin:0 0 6px; padding:0;}
-.search-hero p{font-size:15px; color:var(--ink2); margin:0; line-height:1.5;}
+.search-hero{padding:56px 0 22px; text-align:center;}
+.search-hero h1{font-size:36px; line-height:44px; font-weight:320; letter-spacing:0; color:var(--ink); margin:0 0 10px; padding:0;}
+.search-hero p{font-size:14px; color:var(--ink2); margin:0 auto; max-width:560px; line-height:1.5;}
 .obs{display:flex; gap:16px; align-items:flex-start; justify-content:space-between; background:var(--surface);
   border:1px solid var(--line); border-left:3px solid var(--crit); border-radius:14px; padding:14px 18px; margin:16px 0 6px;}
 .obs.nrnd{border-left-color:var(--warn);}
+.obs-mini .obs{padding:8px 14px; margin:8px 0 4px; border-radius:10px; align-items:center;}
+.obs-mini .obs .eyebrow{font-size:10px;}
+.obs-mini .obs .t{font-size:14px; margin:0;}
+.obs-mini .obs .m, .obs-mini .obs .h-sub{font-size:12px; margin-top:1px;}
 .obs .t{font-size:16px; font-weight:650; color:var(--ink); margin:2px 0;}
 .obs .m{font-size:13px; color:var(--ink2); margin-top:4px;}
 .then{font-size:13px; color:var(--ink2); margin:14px 2px 0; font-weight:600;}
@@ -212,16 +248,6 @@ table.t tr.total td{font-weight:650; border-top:1px solid var(--line);}
 .bar .val{font-size:12.5px; color:var(--ink); font-variant-numeric:tabular-nums; text-align:right;}
 
 /* ---------- portada ---------- */
-.hero-empty{text-align:center; padding:72px 0 22px;}
-.hero-empty h1{font-size:32px; font-weight:700; letter-spacing:-.02em; color:var(--ink); margin:0 0 10px; padding:0;}
-.hero-empty p{font-size:15px; color:var(--ink2); margin:0 auto; max-width:520px; line-height:1.55;}
-.st-key-sugerencias button{background:var(--surface); border:1px solid var(--line); border-radius:12px;
-  min-height:54px; justify-content:flex-start; text-align:left; padding:10px 14px;}
-.st-key-sugerencias button p{font-size:13.5px; color:var(--ink2); text-align:left; white-space:normal;
-  overflow:visible; text-overflow:clip; line-height:1.35;}
-.st-key-sugerencias button div{overflow:visible; justify-content:flex-start;}
-.st-key-sugerencias button:hover{border-color:#9ec5f4; background:#f5f9fe;}
-.st-key-sugerencias button:hover p{color:var(--ink);}
 .brand{display:flex; align-items:center; gap:10px; margin:4px 0 18px;}
 .brand .logo{width:32px; height:32px; border-radius:9px; background:var(--ink); color:#fff; display:flex; align-items:center;
   justify-content:center; font-weight:800; font-size:15px;}
@@ -327,6 +353,9 @@ def _encabezado(eyebrow: str, titulo: str, pn: str, fabricante: str, badge: str)
 
 
 # ---------------------------------------------------------------- respuesta del asistente
+ESCRIBIENDO = '<div class="escribiendo"><span></span><span></span><span></span></div>'
+
+
 def pregunta(texto: str) -> str:
     return f'<div class="ask"><span>{e(texto)}</span></div>'
 
@@ -422,7 +451,9 @@ def tarjeta_recomendacion(rec: dict, original: dict | None, cantidad: int | None
 def fila_alternativa(rec: dict) -> str:
     perdidas = rec.get("perdidas") or []
     reqs = rec.get("requisitos", [])
-    if perdidas:
+    if rec.get("explicacion"):  # lista de sustitutos: el PN y, abajo, qué gana y qué cambia
+        detalle = f'</div><div class="d">{e(rec["explicacion"])}'
+    elif perdidas:
         i = perdidas[0]
         detalle = f"{e(i['etiqueta'])}: {e(i['nota'] or i['sustituto_txt'])}"
     elif rec.get("grado") == "A":
@@ -754,3 +785,9 @@ def tarjeta_alerta(a: dict) -> str:
             f'<div class="flow"><div><div class="n">{e(o["descripcion"])}</div><div class="d"><span class="mono">'
             f'{e(o["pn"])}</span> {badge_estatus(o["status"])}</div></div><div class="arrow">→</div>{destino}{monto}</div>'
             f'<div class="who">{clientes}</div>{motivos}</div>')
+
+
+# Mientras el motor o el agente buscan, una luz recorre el borde de la barra (se quita sola en el rerun).
+BUSCANDO = ('<style>.st-key-barra [data-testid="stChatInput"] > div{background:linear-gradient(var(--surface),var(--surface)) '
+            'padding-box, conic-gradient(from var(--angulo), var(--borde) 0 60%, var(--borde-fuerte) 80%, var(--borde) 96%) '
+            'border-box; animation:recorrer 2.4s linear infinite;}</style>')

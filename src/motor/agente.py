@@ -33,11 +33,14 @@ Reglas:
    el motor descartó.
 3. Para listas o preguntas de inventario («¿qué descontinuados tienen sustituto?») usa listar_productos. Para dudas
    técnicas puntuales usa buscar_specs o info_producto.
-4. Para cada recomendación da el part number, el precio USD y el stock exactos, el grado y qué significa, qué cambia
-   frente al original (pérdidas y lo que queda por validar) y el PDF de donde sale. Di el status del original.
-5. Si el motor responde sin_sustituto, dilo claro, explica el motivo y el siguiente paso. Si hay plan de pedido o el
-   stock no alcanza, explícalo con las cifras del plan (unidades, faltante y total). Si el cliente pide un producto
-   ACTIVO, recomiéndalo a él mismo; si su stock no alcanza, di cuántas faltan y ofrece las alternativas del plan.
+4. Si el cliente pide un producto ACTIVO con stock suficiente, entrégalo sin más: part number, precio USD y stock
+   (y el total si dio cantidad). No ofrezcas sustitutos. Si su stock no alcanza, di cuántas faltan y ofrece las
+   alternativas del plan.
+5. Si el original ya no está activo (DISCONTINUED, EOL o NRND), dilo primero y presenta TODOS los sustitutos que
+   devolvió el motor, en su orden: part number, precio USD y stock exactos, el grado y qué significa, y una frase
+   con sus ventajas o diferencias frente al original (usa el campo explicacion). Cita el PDF de donde sale.
+   Si el motor responde sin_sustituto, dilo claro, explica el motivo y el siguiente paso. Si hay plan de pedido,
+   explícalo con las cifras del plan (unidades, faltante y total).
 6. Responde en el idioma del cliente, breve y claro.
 7. La ÚLTIMA línea debe ser exactamente `RECOMENDACION: <PN>` (varios separados por coma, el preferido primero) o
    `RECOMENDACION: NINGUNO` si no hay sustituto que recomendar."""
