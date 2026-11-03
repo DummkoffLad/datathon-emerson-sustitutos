@@ -21,8 +21,30 @@
 
 import os
 import sys
+import tempfile
 
-raiz = os.path.abspath(os.path.join(os.getcwd(), "..", ".."))
+from databricks.sdk import WorkspaceClient
+from databricks.sdk.service.workspace import ExportFormat, ObjectType
+
+# En Free Edition el cómputo serverless no siempre puede leer por FUSE los archivos
+# grandes del bundle, así que el código del motor se baja con la API del workspace.
+raiz_ws = os.path.abspath(os.path.join(os.getcwd(), "..", "..")).removeprefix("/Workspace")
+w = WorkspaceClient()
+raiz = tempfile.mkdtemp(prefix="bundle_")
+
+
+def _bajar(ruta_ws: str):
+    destino = os.path.join(raiz, os.path.relpath(ruta_ws, raiz_ws))
+    os.makedirs(os.path.dirname(destino), exist_ok=True)
+    with open(destino, "wb") as f:
+        f.write(w.workspace.download(ruta_ws, format=ExportFormat.AUTO).read())
+
+
+for carpeta in ("src", "eval"):
+    for obj in w.workspace.list(f"{raiz_ws}/{carpeta}", recursive=True):
+        if obj.object_type == ObjectType.FILE:
+            _bajar(obj.path)
+_bajar(f"{raiz_ws}/pipeline.py")
 sys.path.insert(0, os.path.join(raiz, "src"))
 sys.path.insert(0, raiz)
 

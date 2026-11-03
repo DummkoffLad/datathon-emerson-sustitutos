@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="32" viewBox="0 0 150 32">
+  <rect x="0" y="2" width="28" height="28" rx="8" fill="#0b0b0b"/>
+  <path d="M8 12h10l-3-3M20 20H10l3 3" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="38" y="22" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="16" font-weight="700" fill="#0b0b0b">Sustitutos</text>
+</svg>

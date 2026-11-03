@@ -1,0 +1,20 @@
+# Base instalada de EJEMPLO: clientes ficticios para la demo de alertas proactivas. No son datos reales.
+cliente,sector,pn,unidades
+Refinería Costa Norte,Petróleo y gas,E810-CQDA2,24
+Refinería Costa Norte,Petróleo y gas,A100-SXM4-80GB,16
+Refinería Costa Norte,Petróleo y gas,WUS4C6464DSP3X5,40
+Refinería Costa Norte,Petróleo y gas,MCX75310AAS-NEAT,8
+Planta Química Atlas,Química,USB-6001,30
+Planta Química Atlas,Química,USB-2627,12
+Planta Química Atlas,Química,MPU-6050,200
+Laboratorio Metrológico Central,Laboratorio,USB-1608GX,18
+Laboratorio Metrológico Central,Laboratorio,USB-6001,10
+Centro de Datos Industrial Bajío,Centros de datos,A100-SXM4-80GB,48
+Centro de Datos Industrial Bajío,Centros de datos,E810-CQDA2,60
+Centro de Datos Industrial Bajío,Centros de datos,WUS4C6464DSP3X5,120
+Equipos Médicos del Sur,Dispositivos médicos,ATSAMD21G18A,1500
+Equipos Médicos del Sur,Dispositivos médicos,MPU-6050,800
+Equipos Médicos del Sur,Dispositivos médicos,IR3555MTRPBF,300
+Automatización Minera Sierra,Minería,XC7A200T,25
+Automatización Minera Sierra,Minería,IR3555MTRPBF,120
+Automatización Minera Sierra,Minería,STM32H743ZIT6,60

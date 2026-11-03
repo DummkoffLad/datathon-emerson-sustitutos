@@ -84,13 +84,15 @@ def _databricks(system, usuario, esquema, max_tokens):
     modelo = os.getenv("LLM_MODEL")
     if not modelo:
         raise RuntimeError("Define LLM_MODEL con el nombre de un endpoint de Foundation Model APIs")
-    cliente = WorkspaceClient().serving_endpoints.get_open_ai_client()
+    from databricks.sdk.service.serving import ChatMessage, ChatMessageRole
+
     if esquema:
         system += "\nResponde únicamente con un objeto JSON que cumpla este esquema:\n" + json.dumps(esquema)
-    respuesta = cliente.chat.completions.create(
-        model=modelo,
+    respuesta = WorkspaceClient().serving_endpoints.query(
+        name=modelo,
         max_tokens=max_tokens,
-        messages=[{"role": "system", "content": system}, {"role": "user", "content": usuario}],
+        messages=[ChatMessage(role=ChatMessageRole.SYSTEM, content=system),
+                  ChatMessage(role=ChatMessageRole.USER, content=usuario)],
     )
     return respuesta.choices[0].message.content
 

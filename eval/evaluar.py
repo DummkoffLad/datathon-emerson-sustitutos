@@ -59,8 +59,9 @@ def evaluar_caso(caso: dict, recomendados: list[str], resp: dict | None, product
     }
 
 
-def correr(usar_llm: bool = False) -> dict:
-    motor = Motor(construir_base(RAIZ / "datos" / "pdfs"))
+def correr(usar_llm: bool = False, carpeta_pdfs: str | Path | None = None) -> dict:
+    carpeta = carpeta_pdfs or os.getenv("PDFS_DIR") or RAIZ / "datos" / "pdfs"
+    motor = Motor(construir_base(carpeta))
     casos = json.loads((RAIZ / "eval" / "consultas.json").read_text(encoding="utf-8"))
     filas_sistema, filas_base, tiempos = [], [], []
     for caso in casos:

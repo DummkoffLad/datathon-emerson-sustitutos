@@ -1,8 +1,12 @@
 # Configuración de Databricks Apps.
 command: ["streamlit", "run", "app.py"]
 env:
-  # Sin LLM la app funciona completa (reglas + plantillas verificadas).
-  # Para activarlo: LLM_PROVIDER=databricks y LLM_MODEL = nombre de un endpoint
-  # de Foundation Model APIs del workspace (pestaña Serving).
+  # Los PDFs se leen del volumen de Unity Catalog (recurso "pdfs" del bundle).
+  - name: PDFS_VOLUME
+    value: "/Volumes/workspace/emerson_sustitutos/pdfs"
+  # LLM opcional: sólo interpreta preguntas libres y redacta un resumen verificado.
+  # La recomendación siempre la calcula el motor determinista.
   - name: LLM_PROVIDER
-    value: "none"
+    value: "databricks"
+  - name: LLM_MODEL
+    value: "databricks-meta-llama-3-3-70b-instruct"

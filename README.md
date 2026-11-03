@@ -2,17 +2,29 @@
 
 **Datathon MICAI 2026 · Reto 1 (Emerson)**
 
-Cuando un cliente pide una pieza que ya no se vende, el asistente le recomienda un sustituto del catálogo activo. La respuesta trae:
+Un cliente busca "A100", ve que ya no se fabrica y normalmente ahí se pierde la venta. Aquí, en lugar de "no disponible", ve el reemplazo:
 - **grado de compatibilidad** (A/B/C, al estilo *form-fit-function* de la industria);
 - **precio y stock**;
-- **qué gana y qué pierde** frente a la pieza original;
+- **qué cambia** frente a la pieza original;
 - **la cita del PDF** de donde sale cada dato.
 
-Si no existe un sustituto real, lo dice. No inventa uno.
+Si no existe un reemplazo real, lo dice y un asesor lo busca. No inventa uno.
 
 ```
-obsoleto ──► sustituto verificado ──► plan de pedido y cotización ──► venta
+el cliente busca ──► reemplazo verificado ──► cotización + guía de validación ──► venta
+Emerson se adelanta ──► alerta por cliente con pieza obsoleta instalada ──► correo listo
 ```
+
+## Qué lo hace distinto
+
+| Lo típico (RAG + chat) | Este asistente |
+|---|---|
+| Un chat donde el cliente tiene que explicar su problema | **Buscador**: escribe el número de parte y ve la ficha con el reemplazo, como en una tienda de componentes |
+| El LLM "opina" qué sustituto sirve | **Reglas form-fit-function** dan el grado A/B/C/X; el LLM no decide nada y un verificador revisa precio, stock y estatus |
+| Siempre recomienda algo | **Dice "no hay reemplazo"** cuando no lo hay (MPU-6050, IR3555) y lo manda a un asesor |
+| Una pieza por pregunta | **Toda la lista del cliente** de una vez: semáforo, reemplazos, costo total, Excel |
+| Una respuesta en pantalla | **Paquete de migración**: cotización + guía de lo que su ingeniero debe validar |
+| Espera a que el cliente pregunte | **Alertas proactivas**: qué clientes tienen piezas obsoletas instaladas, qué ofrecerles y un correo listo |
 
 ## Resultados
 
@@ -78,9 +90,23 @@ La recomendación **siempre** la calcula el motor determinista. Si hay un LLM co
 
 Si no hay credenciales, el sistema avisa una vez y sigue en modo determinista.
 
-### Databricks (Unity Catalog + Vector Search + App)
+### Databricks (Unity Catalog + ai_parse_document + Vector Search + App)
 
-Requisitos: [Databricks CLI](https://docs.databricks.com/aws/en/dev-tools/cli/) autenticada con `databricks auth login --host <url-del-workspace>`.
+**Probado en un workspace de Databricks Free Edition.** Requisitos: [Databricks CLI](https://docs.databricks.com/aws/en/dev-tools/cli/) con sesión iniciada (`databricks auth login`).
+
+1. Esquema y volumen de Unity Catalog, y los PDFs al volumen (así entrarían desde el ERP o el área de producto):
+
+```bash
+databricks schemas create emerson_sustitutos workspace
+```
+```bash
+databricks volumes create workspace emerson_sustitutos pdfs MANAGED
+```
+```bash
+databricks fs cp -r --overwrite datos/pdfs dbfs:/Volumes/workspace/emerson_sustitutos/pdfs
+```
+
+2. Desplegar, correr el pipeline y arrancar la app:
 
 ```bash
 databricks bundle deploy
@@ -92,22 +118,26 @@ databricks bundle run pipeline_sustitutos
 databricks bundle run asistente
 ```
 
-El job ([databricks.yml](databricks.yml)) crea todo en `workspace.emerson_sustitutos`. Esos nombres se pueden cambiar con `--var catalogo=... --var esquema=...`.
+El bundle ([databricks.yml](databricks.yml)) crea un job de 5 tareas y la app. Los nombres se cambian con `--var catalogo=... --var esquema=...`.
 
 | Notebook | Qué hace | Tablas |
 |---|---|---|
-| [00_preparar](databricks/notebooks/00_preparar.py) | esquema, volumen y copia de los 33 PDFs | volumen `pdfs` |
+| [00_preparar](databricks/notebooks/00_preparar.py) | esquema y volumen; verifica los 33 PDFs | volumen `pdfs` |
 | [01_ingesta_parse](databricks/notebooks/01_ingesta_parse.py) | `ai_parse_document` (texto y tablas HTML) + pypdf como respaldo | `bronze_ai_parse`, `bronze_documentos` |
-| [02_estructurar](databricks/notebooks/02_estructurar.py) | catálogo, specs, calidad, relaciones, chunks y matriz | `silver_*`, `gold_chunks`, `gold_matriz_sustitucion`, `silver_linaje_parsing` |
+| [02_estructurar](databricks/notebooks/02_estructurar.py) | catálogo, specs, calidad, relaciones, chunks y matriz con el mismo motor | `silver_*`, `gold_chunks`, `gold_matriz_sustitucion`, `silver_linaje_parsing` |
 | [03_vector_search](databricks/notebooks/03_vector_search.py) | endpoint + índice Delta Sync con `databricks-gte-large-en`, prueba híbrida | `gold_chunks_index` |
 | [04_evaluacion](databricks/notebooks/04_evaluacion.py) | evaluación registrada en MLflow | `gold_evaluacion` |
 
+**Resultado en el workspace:**
+- `ai_parse_document` parseó los 33 documentos; el catálogo salió de sus tablas HTML.
+- Con ese texto (distinto al de pypdf), la evaluación da **100% de acierto y 100% del verificador** en las 37 consultas, y la matriz tiene los mismos sustitutos que en local.
+- La app de Databricks Apps **lee los PDFs directamente del volumen** (`PDFS_VOLUME` en [app.yaml](app.yaml)), con permiso de sólo lectura declarado en el bundle. Si alguien sube un datasheet nuevo al volumen, basta con "Recargar desde Unity Catalog" en la barra lateral.
+- El LLM opcional usa Foundation Model APIs (`databricks-meta-llama-3-3-70b-instruct`) con permiso `CAN_QUERY`. Viene apagado; se enciende en la barra lateral.
+
 **Notas para Free Edition:**
+- El cómputo serverless no siempre puede leer por FUSE los archivos grandes del bundle. Por eso los PDFs van en el volumen y los notebooks bajan el código del motor con la API del workspace.
 - Permite un solo endpoint de Vector Search.
 - Las Apps se detienen 24 h después de iniciarse; antes de la demo hay que correr `databricks bundle run asistente`.
-- Si `ai_parse_document` no está disponible en la región, el pipeline usa pypdf y lo deja registrado en `silver_linaje_parsing`.
-
-> El código de Databricks se escribió contra la documentación vigente pero **no se ha ejecutado en un workspace real**. Lo que sí está probado de punta a punta es el camino local (pipeline, evaluación y app).
 
 ## Cómo funciona
 
@@ -131,12 +161,19 @@ PDFs ─► 1 Parsing ─► 2 Estructura y calidad ─► 3 Índice ─► 4 Co
 - **C**: cambios importantes (otro zócalo o plataforma, otro ecosistema, otro fabricante de FPGA, pérdida crítica).
 - **X**: no es sustituto; nunca se recomienda.
 
-**La app** ([app.py](app.py), componentes visuales en [ui.py](ui.py)) tiene cinco pestañas:
-- **Asistente:** cada respuesta es una tarjeta con grado, precio, stock y sólo las specs que cambian; fuentes, descartados y verificación quedan en "Detalles"; cotización descargable;
-- **Matriz:** cada pieza no activa con sus candidatos, grado y precio;
-- **Panorama:** inventario que puede moverse, demanda sin cubrir y calidad de datos;
-- **Evaluación:** sistema contra RAG ingenuo;
-- **Catálogo:** specs de cada producto con la evidencia del PDF.
+**La app** ([app.py](app.py)) tiene dos vistas en la barra de arriba.
+
+Para el cliente ([vistas_cliente.py](vistas_cliente.py)):
+- **Buscar pieza:** ficha del producto buscado; si ya no se fabrica, el reemplazo con lo que cambia, botón de cotización y alternativas. Si no hay reemplazo, "un asesor te consigue uno".
+- **Revisar mi lista:** sube un Excel o CSV (o pega la lista) y recibe semáforo, reemplazo, costo y plan de pedido por pieza ([lista.py](src/motor/lista.py)).
+- **Mi cotización:** partidas, cantidades y total; descarga el **paquete de migración** (cotización + guía de validación por reemplazo, [paquete.py](src/motor/paquete.py)) o mándalo a un asesor.
+- **Asistente:** chat para quien no sabe el número de parte.
+
+Emerson interno ([vistas_emerson.py](vistas_emerson.py)):
+- **Alertas:** cruza la base instalada con la matriz: clientes afectados, venta posible, correo listo por cliente y solicitudes que llegaron de la vista del cliente ([alertas.py](src/motor/alertas.py)). La base instalada es de **ejemplo, con clientes ficticios** ([datos/clientes_demo.csv](datos/clientes_demo.csv)).
+- **Matriz, Panorama, Evaluación y Catálogo:** sustitutos por pieza, inventario que puede moverse, calidad de datos, sistema contra RAG y specs con evidencia.
+
+La barra lateral (cerrada por defecto) tiene la configuración de la demo: fuente de datos y LLM.
 
 ## Prueba de escalabilidad: agregar productos sin tocar código
 
@@ -168,19 +205,13 @@ En la app, la barra lateral tiene un selector **"Fuente de datos → Con product
 
 ## Guion de demo (5 min)
 
-1. **Consulta del enunciado (E810):**
-   - ConnectX-7, grado B, recomendado por Intel en su aviso;
-   - cumple RDMA, IPsec y 100 GbE;
-   - pierde NVGRE;
-   - BCM57508 queda como alternativa más barata, pero no tiene iWARP.
-2. **"Necesito 60 GPUs para reemplazar las A100":**
-   - H100, pero grado C: otro zócalo (SXM4 → SXM5) y +75% de consumo;
-   - plan de 45 unidades y 15 pendientes, sin mezclar con MI300X porque es otra plataforma;
-   - aviso de que quedan 12 A100 NRND.
-3. **"Se nos acabó el MPU-6050":** no hay sustituto. El BME680 se descarta porque mide gas y humedad, no aceleración ni giro.
-4. **Pregunta libre del jurado.**
-5. **Pestañas Evaluación y Panorama.**
-6. **Escalabilidad:** se cambia "Fuente de datos" a "Con productos nuevos (demo)" y se repite la pregunta del MPU-6050. Ahora sí hay sustituto, y no se cambió una sola línea de código.
+1. **El cliente busca "A100":** ya no se recomienda para equipos nuevos y quedan 12 para mantenimiento. El reemplazo es la H100, pero con grado C: otro zócalo (SXM4 → SXM5) y +75% de consumo. Se agrega a la cotización.
+2. **Busca "Intel E810":** ConnectX-7, grado B, recomendado por Intel en su datasheet. Pierde NVGRE y PTP queda "a validar". Se descarga el paquete de migración con la guía para su ingeniero.
+3. **Busca "MPU-6050":** no hay reemplazo; el BME680 se descarta porque mide gas y humedad, no aceleración ni giro. Clic en "Quiero que un asesor me consiga uno".
+4. **Revisar mi lista → lista de ejemplo:** 9 piezas, 8 en riesgo, 2 sin reemplazo, costo total y Excel.
+5. **Emerson interno → Alertas:** 6 clientes con piezas obsoletas instaladas, venta posible y correo listo por cliente. Arriba aparece la solicitud del paso 3.
+6. **Escalabilidad:** en la barra lateral se cambia la fuente a "Con productos nuevos (demo)". Las alertas marcan "Nuevo en catálogo": la E810 y el MPU-6050 ya tienen reemplazo, sin cambiar una línea de código.
+7. **Evaluación:** sistema contra RAG ingenuo.
 
 ## Costos
 
@@ -199,10 +230,15 @@ Con los supuestos base (200 solicitudes de piezas no disponibles al mes, +15 pts
 
 ```
 datos/pdfs/            33 PDFs entregados (insumo)
+datos/clientes_demo.csv base instalada de ejemplo (clientes ficticios) para las alertas
 src/motor/             motor: pdfs, catalogo, datasheets, taxonomia, specs, enriquecer,
-                       compatibilidad, indice, consulta, llm, cotizacion
+                       compatibilidad, indice, consulta, llm, cotizacion,
+                       lista (reporte de lista), paquete (migración), alertas
 pipeline.py            PDFs -> salida/*.csv + resumen.json
-app.py, ui.py          app Streamlit y sus componentes visuales
+app.py                 navegación de la app
+vistas_cliente.py      buscar pieza, mi lista, mi cotización, asistente
+vistas_emerson.py      alertas, matriz, panorama, evaluación, catálogo
+estado.py, ui.py       estado compartido y componentes visuales
 app.yaml, .streamlit/  arranque en Databricks Apps y tema visual
 eval/                  consultas de prueba + evaluador con baseline RAG
 demo_escalabilidad/    prueba de escalabilidad (2 productos nuevos + feed del ERP)

@@ -8,8 +8,7 @@ bundle:
 sync:
   exclude:
     - ".venv/**"
-    - "salida/**"
-    - "_scratch/**"
+    - "**/__pycache__/**"
     - ".claude/**"
 
 variables:
@@ -25,6 +24,9 @@ variables:
   vs_endpoint:
     description: Endpoint de Vector Search (Free Edition permite uno)
     default: vs-emerson-sustitutos
+  modelo_llm:
+    description: Endpoint de Foundation Model APIs que usa la app (opcional; la recomendación no depende de él)
+    default: databricks-meta-llama-3-3-70b-instruct
 
 resources:
   jobs:
@@ -72,12 +74,24 @@ resources:
             base_parameters:
               catalogo: ${var.catalogo}
               esquema: ${var.esquema}
+              volumen: ${var.volumen}
 
   apps:
     asistente:
       name: emerson-sustitutos
       description: Asistente de sustitución de hardware descontinuado
       source_code_path: .
+      resources:
+        # La app lee los PDFs directamente del volumen de Unity Catalog.
+        - name: pdfs
+          uc_securable:
+            securable_full_name: ${var.catalogo}.${var.esquema}.${var.volumen}
+            securable_type: VOLUME
+            permission: READ_VOLUME
+        - name: llm
+          serving_endpoint:
+            name: ${var.modelo_llm}
+            permission: CAN_QUERY
 
 targets:
   dev:

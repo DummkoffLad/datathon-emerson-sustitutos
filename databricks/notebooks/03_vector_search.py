@@ -67,12 +67,21 @@ for _ in range(90):
 # COMMAND ----------
 
 # Prueba: la consulta del enunciado, sólo productos activos, modo híbrido.
-resultado = idx.similarity_search(
-    query_text="100 Gigabit Ethernet network adapter RDMA IPsec offload replacement for Intel E810",
-    columns=["chunk_id", "pn", "status", "seccion"],
-    filters={"status": "ACTIVE"},
-    num_results=5,
-    query_type="HYBRID",
-)
+# El endpoint de embeddings puede tardar en despertar la primera vez; se reintenta.
+for intento in range(5):
+    try:
+        resultado = idx.similarity_search(
+            query_text="100 Gigabit Ethernet network adapter RDMA IPsec offload replacement for Intel E810",
+            columns=["chunk_id", "pn", "status", "seccion"],
+            filters={"status": "ACTIVE"},
+            num_results=5,
+            query_type="HYBRID",
+        )
+        break
+    except Exception as exc:  # noqa: BLE001
+        print(f"intento {intento + 1}: {str(exc)[:160]}")
+        time.sleep(60)
+else:
+    raise RuntimeError("El endpoint de embeddings no respondió después de 5 intentos")
 display(spark.createDataFrame(resultado["result"]["data_array"],
                               [c["name"] for c in resultado["manifest"]["columns"]]))

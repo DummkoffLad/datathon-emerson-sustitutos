@@ -20,9 +20,9 @@ html, body, .stApp, .stMarkdown, button, input, textarea, select{
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif !important;
 }
 .stApp{background:var(--page);}
-header[data-testid="stHeader"]{background:transparent;}
+header[data-testid="stHeader"]{background:var(--page); border-bottom:1px solid var(--line);}
 .stAppDeployButton, #MainMenu, footer, [data-testid="stStatusWidget"]{display:none !important;}
-.block-container{padding-top:2rem; padding-bottom:6rem; max-width:1040px;}
+.block-container{padding-top:5.2rem; padding-bottom:6rem; max-width:1040px;}
 [data-testid="stSidebar"]{background:var(--surface); border-right:1px solid var(--line);}
 [data-testid="stSidebarContent"]{padding-top:.5rem;}
 [data-testid="stSidebar"] [data-testid="stWidgetLabel"] p{font-size:12.5px; color:var(--ink2);}
@@ -158,6 +158,39 @@ table.t tr.total td{font-weight:650; border-top:1px solid var(--line);}
 .tag{font-size:10.5px; font-weight:600; color:var(--ink2); background:var(--wash); border-radius:5px; padding:0 5px;}
 .none{font-size:13px; color:var(--crit-text);}
 
+/* ---------- vista cliente ---------- */
+.search-hero{padding:34px 0 6px;}
+.search-hero h1{font-size:30px; font-weight:700; letter-spacing:-.02em; color:var(--ink); margin:0 0 6px; padding:0;}
+.search-hero p{font-size:15px; color:var(--ink2); margin:0; line-height:1.5;}
+.obs{display:flex; gap:16px; align-items:flex-start; justify-content:space-between; background:var(--surface);
+  border:1px solid var(--line); border-left:3px solid var(--crit); border-radius:14px; padding:14px 18px; margin:16px 0 6px;}
+.obs.nrnd{border-left-color:var(--warn);}
+.obs .t{font-size:16px; font-weight:650; color:var(--ink); margin:2px 0;}
+.obs .m{font-size:13px; color:var(--ink2); margin-top:4px;}
+.then{font-size:13px; color:var(--ink2); margin:14px 2px 0; font-weight:600;}
+.cart-row{display:flex; justify-content:space-between; gap:12px; align-items:flex-start;}
+.cart-row .n{font-size:14px; font-weight:600; color:var(--ink);}
+.cart-row .d{font-size:12.5px; color:var(--ink2); margin-top:2px;}
+.total-bar{display:flex; justify-content:space-between; align-items:baseline; background:var(--surface); border:1px solid var(--line);
+  border-radius:14px; padding:14px 18px; margin:12px 0;}
+.total-bar .l{font-size:13px; color:var(--ink2);} .total-bar .v{font-size:24px; font-weight:700; color:var(--ink);}
+.empty-state{text-align:center; padding:56px 0; color:var(--ink2); font-size:14px;}
+.empty-state b{display:block; font-size:18px; color:var(--ink); margin-bottom:6px;}
+
+/* ---------- alertas ---------- */
+.al{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin:10px 0 4px;}
+.al.nuevo{border-color:#9ec5f4; box-shadow:0 0 0 3px #ecf3fd;}
+.al .flow{display:grid; grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr) auto; gap:12px; align-items:center; margin:12px 0 8px;}
+.al .flow .arrow{color:var(--muted); text-align:center;}
+.al .flow .n{font-size:13.5px; font-weight:600; color:var(--ink);}
+.al .flow .d{font-size:12px; color:var(--ink2);}
+.al .money{text-align:right; white-space:nowrap;}
+.al .money .v{font-size:18px; font-weight:700; color:var(--ink);}
+.al .money .l{font-size:11.5px; color:var(--muted);}
+.who{margin-top:4px;}
+.tag-new{font-size:11px; font-weight:700; color:#1c5cab; background:#ecf3fd; border:1px solid #c2d9f6; border-radius:999px;
+  padding:1px 8px; letter-spacing:0; text-transform:none;}
+
 /* ---------- KPIs ---------- */
 .kpis{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:6px 0 8px;}
 .kpi{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px 16px;}
@@ -204,6 +237,9 @@ table.t tr.total td{font-weight:650; border-top:1px solid var(--line);}
   .alt{grid-template-columns:minmax(0,1fr);}
   .alt .p{text-align:left;}
   .mx{grid-template-columns:minmax(0,1fr);}
+  .al .flow{grid-template-columns:minmax(0,1fr);}
+  .al .flow .arrow{display:none;}
+  .al .money{text-align:left;}
   .mx .arrow{display:none;}
   .ask span{max-width:92%;}
   .card{padding:14px;}
@@ -457,10 +493,16 @@ def aviso(texto: str, tipo: str | None = None) -> str:
     return f'<div class="note {tipo}">{e(texto)}</div>'
 
 
-def pie(resp: dict) -> str:
+def pie(resp: dict, cliente: bool = False) -> str:
     v = resp["verificacion"]
     archivos = {c["archivo"] for c in resp["citas"]}
     partes = []
+    if cliente:
+        if v["checks"] and v["ok"]:
+            partes.append('<span class="ok">✓ Precio y stock verificados</span> con el catálogo 2026')
+        if archivos:
+            partes.append(f"Basado en {len(archivos)} {'documento' if len(archivos) == 1 else 'documentos'} del fabricante")
+        return '<div class="foot">' + "".join(f"<span>{p}</span>" for p in partes) + "</div>"
     if v["checks"]:
         estado = '<span class="ok">✓ Verificado</span>' if v["ok"] else '<span class="bad">× Verificación con fallas</span>'
         partes.append(f"{estado} · {len(v['checks'])} comprobaciones")
@@ -470,7 +512,9 @@ def pie(resp: dict) -> str:
     return '<div class="foot">' + "".join(f"<span>{p}</span>" for p in partes) + "</div>"
 
 
-def detalles(resp: dict) -> str:
+def detalles(resp: dict, cliente: bool = False) -> str:
+    if cliente:
+        return _detalles_cliente(resp)
     it = resp["intencion"]
     entendi = [f'<span class="chip">{e(pn)}</span>' for pn in it["pns"]]
     if it["categoria"]:
@@ -605,3 +649,108 @@ def lista_matriz(filas: list[dict]) -> str:
         cuerpo += (f'<div class="mx"><div class="o"><span class="mono">{e(fila["pn"])}</span> {badge_estatus(fila["status"])}'
                    f'<div class="n">{e(fila["desc"])}</div></div><div class="arrow">→</div><div>{chips}</div></div>')
     return f'<div class="mxs">{cuerpo}</div>'
+
+
+# ---------------------------------------------------------------- vista cliente
+def _detalles_cliente(resp: dict) -> str:
+    vistas, fuentes = set(), []
+    for c in resp["citas"]:
+        clave = (c["archivo"], c["seccion"])
+        if clave in vistas:
+            continue
+        vistas.add(clave)
+        pag = f" · p. {c['pagina']}" if c.get("pagina") else ""
+        fuentes.append(f'<div class="src"><b>{e(c["archivo"])}</b><br>{e(c["seccion"])}{pag}</div>')
+    izq = ""
+    if resp["descartados"]:
+        filas = "".join(f"<tr><td><b>{e(d['descripcion'])}</b><small><span class='mono'>{e(d['pn'])}</span></small></td>"
+                        f"<td class='l'>{e(d['motivo'])}</td></tr>" for d in resp["descartados"][:6])
+        izq = f'<span class="eyebrow">Opciones que descartamos y por qué</span><table class="t">{filas}</table>'
+    der = '<span class="eyebrow">De dónde sale la información</span>' + ("".join(fuentes[:8]) or "—")
+    return f'<div class="dgrid"><div>{izq}</div><div>{der}</div></div>'
+
+
+def ficha_obsoleto(o: dict) -> str:
+    if o["status"] == "NRND":
+        mensaje = "El fabricante ya no lo recomienda para equipos nuevos"
+    else:
+        mensaje = "Ya no se fabrica"
+    if o.get("fecha_desc"):
+        mensaje += f" desde {e(o['fecha_desc'])}"
+    extra = ""
+    if o["status"] == "NRND" and o.get("stock"):
+        extra = (f'<div class="m">Quedan {o["stock"]:,} unidades para mantenimiento de equipos instalados; '
+                 'un asesor te las puede apartar.</div>')
+    clase = "obs nrnd" if o["status"] == "NRND" else "obs"
+    return (f'<div class="{clase}"><div><div class="eyebrow">Lo que buscaste</div><div class="t">{e(o["descripcion"])}</div>'
+            f'<div class="h-sub"><span class="mono">{e(o["pn"])}</span> &nbsp;{e(o["fabricante"])}</div>'
+            f'<div class="m">{mensaje}.</div>{extra}</div><div>{badge_estatus(o["status"])}</div></div>')
+
+
+def item_carrito(p: dict, item: dict) -> str:
+    reemplaza = (f" · reemplaza a <span class='mono'>{e(item['reemplaza'])}</span>" if item.get("reemplaza") else "")
+    return (f'<div class="cart-row"><div><div class="n">{e(p["descripcion"])}</div>'
+            f'<div class="d"><span class="mono">{e(p["pn"])}</span>{reemplaza} · {dinero(p["precio_usd"])} c/u · '
+            f'{num(p["stock"])} en stock</div></div></div>')
+
+
+def total(etiqueta: str, valor: str) -> str:
+    return f'<div class="total-bar"><div class="l">{e(etiqueta)}</div><div class="v">{valor}</div></div>'
+
+
+def vacio(titulo: str, texto: str) -> str:
+    return f'<div class="empty-state"><b>{e(titulo)}</b>{e(texto)}</div>'
+
+
+ESTADO_LISTA = {"ok": ("Disponible", "s-ok"), "stock": ("Stock insuficiente", "s-warn"),
+                "migrar": ("Migrar", "s-warn"), "cambios": ("Migrar con cambios", "s-warn"),
+                "sin": ("Sin reemplazo", "s-crit"), "no_encontrado": ("No encontrado", "s-neutral")}
+
+
+def tabla_lista(reporte: dict) -> str:
+    cuerpo = ""
+    for r in reporte["filas"]:
+        txt, cls = ESTADO_LISTA[r["estado"]]
+        equipo = f"<small>{e(r['equipo'])}</small>" if r.get("equipo") else ""
+        if r["pn"]:
+            pieza = f"<b>{e(r['descripcion'])}</b><small><span class='mono'>{e(r['pn'])}</span></small>{equipo}"
+        else:
+            pieza = f"<b>{e(r['texto'])}</b>{equipo}"
+        s = r["sustituto"]
+        accion = ""
+        if s:
+            accion = (f"{badge_grado(s['grado'])}<small style='margin-top:4px'><b>{e(s['descripcion'])}</b> · "
+                      f"<span class='mono'>{e(s['pn'])}</span></small>")
+        nota = f"<small>{e(r['nota'])}</small>" if r.get("nota") else ""
+        costo = dinero(r["costo_usd"], False) if r["costo_usd"] is not None else "—"
+        faltan = f"<small>faltan {r['faltante']:,}</small>" if r["faltante"] and r["estado"] != "sin" else ""
+        cuerpo += (f"<tr><td>{pieza}</td><td><span class='badge {cls}'>{txt}</span>{nota}</td><td>{accion}</td>"
+                   f"<td class='r'>{r['cantidad']:,}</td><td class='r'>{costo}{faltan}</td></tr>")
+    return ("<div class='card' style='padding:6px 10px'><div class='tw'><table class='t'><tr><th>Pieza</th><th>Resultado</th>"
+            "<th>Reemplazo</th><th class='r'>Cant.</th><th class='r'>Costo</th></tr>" + cuerpo + "</table></div></div>")
+
+
+def tarjeta_alerta(a: dict) -> str:
+    o, rec = a["original"], a["rec"]
+    clientes = "".join(f'<span class="chip">{e(c["cliente"])} · {c["unidades"]:,} uds</span>' for c in a["clientes"])
+    nuevo = '<span class="tag-new">Nuevo en catálogo</span> ' if a["nuevo"] else ""
+    if rec:
+        destino = (f'<div>{badge_grado(rec["grado"])}<div class="n" style="margin-top:4px">{e(rec["descripcion"])}</div>'
+                   f'<div class="d"><span class="mono">{e(rec["pn"])}</span> · {dinero(rec["precio_usd"])} c/u</div></div>')
+        monto = (f'<div class="money"><div class="v">{dinero(a["oportunidad_usd"], False)}</div>'
+                 '<div class="l">venta posible</div></div>')
+    else:
+        destino = ('<div><span class="badge g-X"><span class="k">X</span>Sin reemplazo</span>'
+                   '<div class="d" style="margin-top:4px">Escalar a abastecimiento</div></div>')
+        monto = '<div class="money"><div class="v">—</div><div class="l">riesgo de perder al cliente</div></div>'
+    motivos = ""
+    for m in a["motivos"]:
+        tipo = "opp" if m.startswith("Nuevo") else "warn" if ("Sin reemplazo" in m or "no alcanza" in m) else ""
+        motivos += aviso(m, tipo)
+    n = len(a["clientes"])
+    clase = "al nuevo" if a["nuevo"] else "al"
+    return (f'<div class="{clase}"><div class="eyebrow">{nuevo}{n} {"cliente" if n == 1 else "clientes"} · '
+            f'{a["unidades"]:,} unidades instaladas</div>'
+            f'<div class="flow"><div><div class="n">{e(o["descripcion"])}</div><div class="d"><span class="mono">'
+            f'{e(o["pn"])}</span> {badge_estatus(o["status"])}</div></div><div class="arrow">→</div>{destino}{monto}</div>'
+            f'<div class="who">{clientes}</div>{motivos}</div>')
