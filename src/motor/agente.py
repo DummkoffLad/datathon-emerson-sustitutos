@@ -36,7 +36,8 @@ Reglas:
 4. Para cada recomendación da el part number, el precio USD y el stock exactos, el grado y qué significa, qué cambia
    frente al original (pérdidas y lo que queda por validar) y el PDF de donde sale. Di el status del original.
 5. Si el motor responde sin_sustituto, dilo claro, explica el motivo y el siguiente paso. Si hay plan de pedido o el
-   stock no alcanza, explícalo.
+   stock no alcanza, explícalo con las cifras del plan (unidades, faltante y total). Si el cliente pide un producto
+   ACTIVO, recomiéndalo a él mismo; si su stock no alcanza, di cuántas faltan y ofrece las alternativas del plan.
 6. Responde en el idioma del cliente, breve y claro.
 7. La ÚLTIMA línea debe ser exactamente `RECOMENDACION: <PN>` (varios separados por coma, el preferido primero) o
    `RECOMENDACION: NINGUNO` si no hay sustituto que recomendar."""
@@ -107,7 +108,10 @@ class Agente:
                 "specs": {k: {"valor": v["valor"], "evidencia": v.get("evidencia")} for k, v in p["specs"].items()},
                 "calidad": [q["detalle"] for q in self.motor.base["calidad"] if q["pn"] == pn],
                 "relaciones": [{"destino": r["destino"], "tipo": r["tipo"], "evidencia": r["evidencia"]}
-                               for r in self.motor.relaciones if r["origen"] == pn]}
+                               for r in self.motor.relaciones if r["origen"] == pn],
+                **({} if p["status"] == "ACTIVE" else {"sustitutos_del_motor": [
+                    {"pn": c["pn"], "grado": c["grado"], "precio_usd": c["precio_usd"], "stock": c["stock"]}
+                    for c in self.motor.candidatos_de(pn) if c["grado"] != "X"][:3]})}
 
     def listar_productos(self, status: str | None = None, categoria: str | None = None) -> list[dict]:
         filas = []
@@ -146,6 +150,7 @@ class Agente:
             ficha = self.info_producto(args.get("part_number", ""))
             if ficha.get("status") == "ACTIVE":
                 estado["permitidos"].add(ficha["pn"])
+            estado["permitidos"] |= {c["pn"] for c in ficha.get("sustitutos_del_motor", [])}
             return ficha
         if nombre == "listar_productos":
             filas = self.listar_productos(args.get("status"), args.get("categoria"))
@@ -178,6 +183,7 @@ class Agente:
                       and not any(normalizar_pn(t) in c for c in catalogo) and t not in estado["vistos"]]
         check("no menciona part numbers fuera del catálogo", not inventados, ", ".join(inventados))
         validos = estado["montos"] | {round(float(p["precio_usd"]), 2) for p in self.motor.productos.values() if p["precio_usd"]}
+        validos |= {round(float(x.replace(",", "")), 2) for x in re.findall(r"\$?\s*(\d[\d,]*(?:\.\d+)?)", estado.get("pregunta", ""))}
         montos = [round(float(x.replace(",", "")), 2) for x in re.findall(r"\$\s*([\d,]+(?:\.\d+)?)", texto or "")]
         malos = [m for m in montos if m not in validos]
         check("los montos salen del catálogo o del plan de pedido", not malos, ", ".join(f"${m:,.2f}" for m in malos))
@@ -193,7 +199,8 @@ class Agente:
         return r["choices"][0]["message"]
 
     def responder(self, pregunta: str, historial: list[dict] | None = None) -> dict:
-        estado = {"respuestas_motor": [], "permitidos": set(), "montos": set(), "vistos": set()}
+        estado = {"respuestas_motor": [], "permitidos": set(), "montos": set(), "pregunta": pregunta,
+                  "vistos": set(re.findall(r"\b[A-Z0-9][A-Z0-9\-]{4,}\b", pregunta.upper()))}  # lo que escribió el cliente
         mensajes = [{"role": "system", "content": SISTEMA}, *(historial or [])[-4:], {"role": "user", "content": pregunta}]
         traza, texto = [], None
         try:
@@ -222,6 +229,7 @@ class Agente:
         verificacion = self.verificar(texto, estado) if texto else {"ok": False, "checks": []}
         resp_motor = estado["respuestas_motor"][0] if estado["respuestas_motor"] else None
         if verificacion["ok"]:
+            texto = _con_nota_de_stock(texto, estado["respuestas_motor"])
             return {"fuente": "agente", "respuesta": texto, "recomendacion": recomendacion(texto), "traza": traza,
                     "verificacion": verificacion, "resp_motor": resp_motor}
         # Respaldo: la respuesta determinista del motor, que siempre pasa su propio verificador.
@@ -238,6 +246,23 @@ def _texto(content) -> str:
     if isinstance(content, list):
         return "".join(p.get("text", "") for p in content if isinstance(p, dict) and p.get("type") == "text")
     return content or ""
+
+
+def _con_nota_de_stock(texto: str, respuestas: list[dict]) -> str:
+    """Si el stock no alcanza, el motor agrega cuánto se surte y cuánto falta (antes de la línea RECOMENDACION)."""
+    notas = []
+    for r in respuestas:
+        plan = r.get("plan_pedido")
+        if plan and plan["faltante"] > 0:  # siempre: "hay 150" del LLM no es lo mismo que "faltan 150"
+            cubre = ", ".join(f"{l['unidades']:,} de {l['pn']}" for l in plan["lineas"]) or "ninguna"
+            notas.append(f"**Inventario:** pediste {plan['cantidad']:,}; hoy se pueden surtir {cubre} "
+                         f"(${plan['total_usd']:,.2f}) y faltan {plan['faltante']:,}. Un asesor puede revisar resurtido.")
+    if not notas:
+        return texto
+    cuerpo, sep, ultima = texto.rstrip().rpartition("\n")
+    if re.match(r"\W*RECOMENDACI[OÓ]N:", ultima, re.I):
+        return cuerpo + "\n\n" + "\n".join(notas) + "\n\n" + ultima
+    return texto + "\n\n" + "\n".join(notas)
 
 
 def _montos_de(hechos: dict) -> set[float]:
@@ -276,6 +301,11 @@ if __name__ == "__main__":
     assert not ag.verificar("Te doy la BME680 en $98.00\nRECOMENDACION: BME680", e)["ok"]          # descartada por el motor
     assert not ag.verificar("La CX7 a $999.00\nRECOMENDACION: MCX75310AAS-NEAT", e)["ok"]          # monto inventado
     assert not ag.verificar("Prueba la XYZ-9000 nueva\nRECOMENDACION: MCX75310AAS-NEAT", e)["ok"]   # PN inventado
+    e2 = {"respuestas_motor": [], "permitidos": set(), "montos": set(), "vistos": set(), "pregunta": "algo por menos de $500"}
+    ag.herramienta("consultar_motor", {"pregunta": "Necesito 300 USB-2633"}, e2)
+    assert ag.verificar("Nada abajo de $500.\nRECOMENDACION: USB-2633", e2)["ok"]                # el monto lo dijo el cliente
+    nota = _con_nota_de_stock("Hay 150.\nRECOMENDACION: USB-2633", e2["respuestas_motor"])
+    assert "faltan 150" in nota and nota.rstrip().endswith("RECOMENDACION: USB-2633"), nota
     r = Agente(ag.motor, modelo="no-existe").responder("Usábamos la Intel E810")  # sin LLM: responde el motor
     assert r["fuente"] == "motor (respaldo)" and r["recomendacion"][0] == "MCX75310AAS-NEAT"
     print("ok")
