@@ -20,7 +20,7 @@ from motor import llm
 st.set_page_config(page_title="Sustitutos · Catálogo 2026", page_icon=":material/swap_horiz:", layout="wide",
                    initial_sidebar_state="collapsed")
 st.markdown(ui.CSS, unsafe_allow_html=True)
-st.logo(str(RAIZ / "assets" / "logo.svg"), size="large")
+st.logo(str(RAIZ / "assets" / "emerson.png"), size="large")
 
 # ---------------------------------------------------------------- configuración de la demo
 with st.sidebar:
@@ -77,3 +77,6 @@ st.navigation({
     "": [p["buscar"], p["lista"], p["cotizacion"], p["asistente"]],
     "Emerson interno": [p["alertas"], p["matriz"], p["panorama"], p["evaluacion"], p["catalogo"]],
 }, position="top").run()
+
+st.markdown('<div class="legal">Prototipo del Datathon MICAI 2026, no es un sitio oficial de Emerson. '
+            'Emerson y su logotipo son marcas de Emerson Electric Co.</div>', unsafe_allow_html=True)

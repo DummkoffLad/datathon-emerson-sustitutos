@@ -161,15 +161,15 @@ def buscar():
     """Una sola barra, como un buscador: número de parte, descripción o un archivo con la lista de piezas."""
     mensajes = st.session_state.setdefault("busquedas", [])
     if mensajes:
-        _, c2 = st.columns([5, 1])
+        _, c2 = st.columns([3, 1])
         if c2.button("Nueva búsqueda", icon=":material/add:", width="stretch"):
             st.session_state["busquedas"], st.session_state["historial_busqueda"] = [], []
             st.session_state.pop("frecuentes", None)  # si no, la última píldora se vuelve a buscar sola
             st.rerun()
     else:
-        html('<div class="search-hero"><h1>Encuentra el reemplazo de tu pieza</h1>'
-             '<p>Escribe el número de parte que ya no encuentras o descríbela. Si tienes muchas, adjunta tu lista '
-             '(Excel o CSV) con el clip.</p></div>')
+        html('<div class="search-hero"><h1>Encuentra tu pieza o su reemplazo</h1>'
+             '<p>Escribe el número de parte o descríbela. Si tienes muchas, adjunta tu lista '
+             '(Excel o CSV) con el +.</p></div>')
     for i, msg in enumerate(mensajes):
         html(ui.pregunta(msg["pregunta"]))
         if msg.get("error"):
@@ -180,17 +180,19 @@ def buscar():
             _respuesta_agente(msg.get("agente"))
             if msg["resp"] is not None:
                 resultado(msg["resp"], f"b{i}")
+    with st.container(key="barra"):  # en un contenedor la barra queda en línea, bajo el saludo, en vez de fija abajo
+        entrada = st.chat_input("Número de parte o descripción… o adjunta tu lista", accept_file=True,
+                                file_type=["csv", "xlsx", "xls"])
     pendiente = None
     if not mensajes:
         elegida = st.pills("Búsquedas frecuentes", FRECUENTES + ["Lista de ejemplo"], key="frecuentes",
                            label_visibility="collapsed")
         pendiente = elegida
-    entrada = st.chat_input("Número de parte o descripción… o adjunta tu lista", accept_file=True,
-                            file_type=["csv", "xlsx", "xls"])
     if entrada:
         texto = (entrada.text or "").strip()
         archivo = entrada.files[0] if entrada.files else None
         if texto or archivo:
+            html(ui.BUSCANDO)
             with st.spinner("Buscando en el catálogo…"):
                 mensajes.append(_consultar(texto, archivo))
             st.rerun()
@@ -199,6 +201,7 @@ def buscar():
         mensajes.append({"pregunta": "📎 lista de ejemplo", "reporte": lista.analizar(estado.motor(), lista.normalizar(df))})
         st.rerun()
     elif pendiente:
+        html(ui.BUSCANDO)
         with st.spinner("Buscando en el catálogo…"):
             mensajes.append(_consultar(pendiente))
         st.rerun()
@@ -344,7 +347,7 @@ def asistente():
     mensajes = st.session_state.setdefault("mensajes", [])
     st.session_state.setdefault("contexto", None)
     if mensajes:
-        _, c2 = st.columns([5, 1])
+        _, c2 = st.columns([3, 1])
         if c2.button("Nueva conversación", icon=":material/add:", width="stretch"):
             st.session_state["mensajes"], st.session_state["contexto"], st.session_state["historial"] = [], None, []
             st.rerun()
