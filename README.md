@@ -30,13 +30,13 @@ Emerson se adelanta ──► alerta por cliente con pieza obsoleta instalada �
 
 | | Asistente | RAG típico (baseline) |
 |---|---|---|
-| Acierto del primer sustituto (34 casos) | **100%** | 38.2% |
-| Nunca recomienda algo que no cumple la función | **100%** | 82.4% |
+| Acierto del primer sustituto (36 casos) | **100%** | 38.9% |
+| Nunca recomienda algo que no cumple la función | **100%** | 80.6% |
 | Sólo recomienda productos ACTIVE | **100%** | 100% |
-| Respuestas aprobadas por el verificador (37 casos) | **100%** | — |
+| Respuestas aprobadas por el verificador (39 casos) | **100%** | — |
 | Latencia (sin LLM) | < 1 ms | — |
 
-Las 37 consultas de [eval/consultas.json](eval/consultas.json) cubren:
+Las 39 consultas de [eval/consultas.json](eval/consultas.json) cubren:
 - sustitución por part number y por descripción;
 - typos ("E801", "MPU6500") y preguntas en inglés;
 - restricciones de presupuesto y de capacidad (DAC, iWARP);
@@ -44,6 +44,32 @@ Las 37 consultas de [eval/consultas.json](eval/consultas.json) cubren:
 - piezas sin sustituto y prompt injection.
 
 El set lo armamos nosotros a partir de los datasheets. Sirve como prueba de regresión, no como benchmark independiente.
+
+### Comparación de métodos (64 casos, misma calificación para todos)
+
+Evaluamos cinco formas de resolver el reto con las mismas preguntas:
+- las 39 de este repo;
+- las 15 del agente de [David](https://github.com/David-Espinoza2007/datathon-micai-2026-emerson), convertidas a este formato en [eval/casos_david.json](eval/casos_david.json);
+- **10 de hold-out**, escritas antes de ver la salida de cualquier método: [eval/holdout.json](eval/holdout.json).
+
+Todo con Llama 3.3 70B en Databricks Free Edition, el 3 de noviembre de 2026.
+
+| Método | Este repo (39) | David (15) | Hold-out (10) | **Total** | Sin prohibidos | Latencia | Tokens/consulta |
+|---|---|---|---|---|---|---|---|
+| RAG ingenuo (baseline) | 43.6% | 66.7% | 60% | **51.6%** | 81.2% | < 1 ms | — |
+| Agente LLM con herramientas UC (David) | 76.9% | 100% | 50% | **78.1%** | 89.1% | 9.1 s | 6,371 |
+| Motor FFF sin LLM | 100% | 93.3% | 90% | **96.9%** | 100% | < 1 ms | — |
+| Motor FFF + LLM (entender y resumir) | 100% | 93.3% | 90% | **96.9%** | 100% | 4.9 s | — |
+| **Integral: agente + motor + verificador** | 100% | 93.3% | **100%** | **98.4%** | 100% | 4.2 s | 4,246 |
+
+Cómo se leen los resultados:
+- **La solución es la integral.** El LLM conversa y decide qué herramienta usar, pero las herramientas son el motor, así que la recomendación siempre la calculan las reglas. Un verificador revisa la respuesta final y, si no pasa, responde el motor (pasó en el 4.7 % de los casos). Contra el motor solo, suma las preguntas con varias piezas y los listados («¿qué descontinuados tienen sustituto?»).
+- **La única falla de la integral es a propósito.** El caso de David esperaba el iCE40 como sustituto de la Artix-7 con presupuesto menor a $100. El sistema responde que no hay sustituto: el iCE40 tiene el 2 % de la lógica y el Agilex cuesta $1,450. Ofrecerlo sería venderle al cliente algo que no le sirve.
+- **El agente LLM puro saca 100 % en su propio set y 50 % en el hold-out.** Recomienda la BCM57508 para iWARP (no lo soporta), el RP2040 cuando piden DAC, el iCE40 para la Artix-7 y un SSD M.2 de consumo para una bahía U.2 empresarial. Es la razón para que el LLM no decida.
+- **Prender el LLM en el motor no sube el acierto**: agrega un resumen redactado y 5 s por consulta. Al principio lo bajaba, porque Llama copiaba las specs del original como requisitos y descartaba todo, incluso en la consulta del enunciado. Se corrigió en [consulta.py](src/motor/consulta.py): mandan las reglas y del LLM solo entran valores que existen en el catálogo.
+- **Para ser honestos con el hold-out:** antes de dos arreglos (el plural «tarjetas de red de 100GbE» y que «cluster» exija multi-GPU), el motor sacaba 80 % ahí. Ese es el número de generalización. Los dos arreglos quedaron como casos de regresión.
+
+Para reproducirla: `METODOS=rag,motor,motor_llm,integral,agente_david python eval/comparar_metodos.py`. Los métodos con LLM necesitan las credenciales de Databricks, y el del agente de David también su repo y sus tablas. Las tablas se reproducen con su `run_all`, que corrió de punta a punta en una cuenta nueva en 5 minutos. El resultado queda en [salida/comparacion_metodos.json](salida/comparacion_metodos.json).
 
 **Lo que encontró el pipeline en los datos:**
 - **11 de 32** part numbers no están activos. **8** tienen sustituto y **3** no tienen ninguno en el catálogo:
@@ -80,7 +106,8 @@ La app se abre en http://localhost:8501. No necesita llaves de ningún servicio.
 
 La recomendación **siempre** la calcula el motor determinista. Si hay un LLM configurado, sólo:
 - interpreta preguntas libres;
-- redacta un resumen de 2 a 4 frases, que pasa por el verificador. Si el resumen menciona un part number o un monto que no está en los hechos, se descarta.
+- redacta un resumen de 2 a 4 frases, que pasa por el verificador. Si el resumen menciona un part number o un monto que no está en los hechos, se descarta;
+- en el chat, con Foundation Model APIs de Databricks, se vuelve **agente con herramientas** ([agente.py](src/motor/agente.py), interruptor «Asistente agéntico» en la barra lateral). Decide qué llamar: `consultar_motor` (una vez por pieza), `info_producto`, `listar_productos` o `buscar_specs`. Su respuesta pasa por un verificador: los PN deben estar activos y no descartados por el motor, los montos deben salir del catálogo y no puede haber PN inventados. Si no pasa, responde el motor. El bucle de tool calling viene del agente de David.
 
 | Variable | Valores |
 |---|---|
@@ -153,7 +180,7 @@ PDFs ─► 1 Parsing ─► 2 Estructura y calidad ─► 3 Índice ─► 4 Co
 | 2b. Enriquecimiento | Unión catálogo ↔ datasheet con método registrado; relaciones de reemplazo; precio, stock y fechas del datasheet contra el catálogo; precio por desempeño; valor de inventario | [enriquecer.py](src/motor/enriquecer.py) |
 | 3. Chunks e índice | Un chunk por sección, con encabezado de contexto (producto, PN, categoría, estatus, sección), más una ficha en español por producto. BM25 local y Vector Search híbrido en Databricks | [indice.py](src/motor/indice.py) |
 | 4. Compatibilidad | Reglas por categoría: duras (factor de forma, ecosistema, toolchain, función) y blandas (desempeño, consumo). Grado A/B/C/X más un score que premia la recomendación del fabricante, la cercanía y el precio | [compatibilidad.py](src/motor/compatibilidad.py) |
-| 5. Agente | Resuelve part numbers con tolerancia a typos; extrae requisitos, cantidad y presupuesto; usa contexto de conversación en seguimientos; arma el plan de pedido sin mezclar plataformas incompatibles | [consulta.py](src/motor/consulta.py) |
+| 5. Agente | Resuelve part numbers con tolerancia a typos; extrae requisitos, cantidad y presupuesto; usa contexto de conversación en seguimientos; arma el plan de pedido sin mezclar plataformas incompatibles. En el chat, un LLM con herramientas reparte la pregunta entre el motor, los listados y la búsqueda en datasheets | [consulta.py](src/motor/consulta.py), [agente.py](src/motor/agente.py) |
 | 6. Verificador | Revisa que cada recomendación esté ACTIVE, que precio y stock coincidan con el catálogo, que no sea X, que cumpla los requisitos y que el plan no exceda el stock | [consulta.py](src/motor/consulta.py) |
 
 **Grados:**
@@ -234,14 +261,16 @@ datos/pdfs/            33 PDFs entregados (insumo)
 datos/clientes_demo.csv base instalada de ejemplo (clientes ficticios) para las alertas
 src/motor/             motor: pdfs, catalogo, datasheets, taxonomia, specs, enriquecer,
                        compatibilidad, indice, consulta, llm, cotizacion,
-                       lista (reporte de lista), paquete (migración), alertas
+                       lista (reporte de lista), paquete (migración), alertas,
+                       agente (LLM con herramientas del motor + verificador)
 pipeline.py            PDFs -> salida/*.csv + resumen.json
 app.py                 navegación de la app
 vistas_cliente.py      buscar pieza, mi lista, mi cotización, asistente
 vistas_emerson.py      alertas, matriz, panorama, evaluación, catálogo
 estado.py, ui.py       estado compartido y componentes visuales
 app.yaml, .streamlit/  arranque en Databricks Apps y tema visual
-eval/                  consultas de prueba + evaluador con baseline RAG
+eval/                  consultas de prueba + evaluador con baseline RAG; comparar_metodos.py,
+                       casos de David y hold-out para la comparación de 5 métodos
 demo_escalabilidad/    prueba de escalabilidad (2 productos nuevos + feed del ERP)
 databricks/notebooks/  pipeline en Databricks
 databricks.yml         bundle (job + app)
