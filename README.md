@@ -131,6 +131,7 @@ El bundle ([databricks.yml](databricks.yml)) crea un job de 5 tareas y la app. L
 **Resultado en el workspace:**
 - `ai_parse_document` parseó los 33 documentos; el catálogo salió de sus tablas HTML.
 - Con ese texto (distinto al de pypdf), la evaluación da **100% de acierto y 100% del verificador** en las 37 consultas, y la matriz tiene los mismos sustitutos que en local.
+- El índice de Vector Search tiene los 130 fragmentos. En modo híbrido, la consulta del enunciado (E810 con RDMA e IPsec, sólo activos) devuelve primero la ConnectX-7 y después la BCM57508.
 - La app de Databricks Apps **lee los PDFs directamente del volumen** (`PDFS_VOLUME` en [app.yaml](app.yaml)), con permiso de sólo lectura declarado en el bundle. Si alguien sube un datasheet nuevo al volumen, basta con "Recargar desde Unity Catalog" en la barra lateral.
 - El LLM opcional usa Foundation Model APIs (`databricks-meta-llama-3-3-70b-instruct`) con permiso `CAN_QUERY`. Viene apagado; se enciende en la barra lateral.
 
