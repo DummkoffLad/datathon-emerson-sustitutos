@@ -85,8 +85,8 @@ def novedades() -> set[str]:
     return {c["pn"] for c in motor().base.get("actualizacion_catalogo") or [] if c["cambio"] == "alta"}
 
 
-def usar_llm() -> bool:
-    return bool(st.session_state.get("usar_llm", False))
+def resumir() -> bool:
+    return bool(st.session_state.get("resumir", False))
 
 
 def agente_disponible() -> bool:

@@ -98,17 +98,19 @@ Con búsquedas que el motor nunca vio, las reglas solas sacan 14/30. Escribir un
   - una categoría que las reglas no vieron sólo si la sostiene con algo del catálogo; "batería de litio" no se vuelve "Potencia".
 - **Lo que no pasa por el LLM:** un número de parte sigue siendo determinista, y lo que entienden las reglas gana.
 
-Resultados (acierto sin recomendar nada prohibido; Llama 3.3 70B en Databricks; sin el resumen redactado):
+Resultados (acierto sin recomendar nada prohibido; Llama 3.3 70B en Databricks con temperatura 0; dos corridas; sin el resumen redactado):
 
 | Conjunto | Reglas | Reglas + LLM de respaldo | Veces que entra el LLM |
 |---|---|---|---|
 | Los 67 de la comparación | 65/67 | 65/67 | 9 |
 | Descripciones (32) | 32/32 | 32/32 | 10 |
-| [Hold-out 2](eval/holdout_descripciones.json) (30) | 14/30 | 29/30 | 25 |
+| [Hold-out 2](eval/holdout_descripciones.json) (30) | 14/30 | 27 y 28 de 30 | 25 |
 | [Hold-out 3](eval/holdout_descripciones_2.json) (20), **sin tocar** | 13/20 | **18/20** | 15 |
 
-- **El número honesto es el hold-out 3:** se escribió al final, se corrió una vez y no se cambió nada después. En el hold-out 2 el respaldo sacó 21/30 en la primera corrida; el 29/30 llegó después de darle al LLM los valores del catálogo, un cambio general pero hecho viendo esas fallas.
-- **Tiempo:** menos de 1 ms con reglas; unos 3 s cuando entra el LLM, que es en 1 de cada 3 búsquedas de estos sets. Las respuestas se guardan, así que una pregunta repetida no vuelve a llamar.
+- **El número honesto es el hold-out 3:** se escribió al final y sacó 18/20 en su primera corrida. Después sólo cambió la temperatura y siguió en 18/20. En el hold-out 2 el respaldo sacó 21/30 en la primera corrida; lo demás llegó después de darle al LLM los valores del catálogo, un cambio general pero hecho viendo esas fallas.
+- **El LLM no siempre responde igual:** con temperatura 0, 4 de 5 preguntas repetidas 10 veces dieron lo mismo las 10; "memoria de alto ancho de banda" aplicó su filtro sólo en 3 de 10, aunque el primer resultado fue correcto siempre. Por eso el hold-out 2 varía entre corridas.
+- **Tiempo:** menos de 1 ms con reglas; unos 2 s cuando entra el LLM (la primera llamada tarda más porque crea el cliente), que es en 2 de cada 5 búsquedas de estos sets. Las respuestas se guardan, así que una pregunta repetida no vuelve a llamar.
+- **Si el LLM falla:** una llamada espera 10 s como máximo (el peor caso medido fue de 12 s) y la búsqueda sigue con reglas. Después de una falla no se llama durante 60 s, así que las siguientes búsquedas no esperan. Sin este límite, el SDK de Databricks reintenta hasta 5 min ante un límite de tasa.
 - **Lo que sigue fallando**, todo por reglas que ganan:
   - "conectar 100 sensores analógicos a la PC" cae en sensores, no en adquisición de datos;
   - "regulador de carga USB-C" pide dos funciones a la vez;
@@ -152,7 +154,7 @@ La app se abre en http://localhost:8501. No necesita llaves de ningún servicio.
 
 La recomendación **siempre** la calcula el motor determinista. Si hay un LLM configurado, sólo:
 - interpreta lo que las reglas no entendieron de una pregunta libre, con filtros validados contra la pregunta y el catálogo (ver "Reglas que no generalizan");
-- redacta un resumen de 2 a 4 frases, que pasa por el verificador. Si el resumen menciona un part number o un monto que no está en los hechos, se descarta;
+- si se enciende «Resumen con LLM» en la barra lateral, redacta un resumen de 2 a 4 frases, que pasa por el verificador. Si el resumen menciona un part number o un monto que no está en los hechos, se descarta;
 - en el chat, con Foundation Model APIs de Databricks, se vuelve **agente con herramientas** ([agente.py](src/motor/agente.py), interruptor «Asistente agéntico» en la barra lateral). Decide qué llamar: `consultar_motor` (una vez por pieza), `info_producto`, `listar_productos` o `buscar_specs`. Su respuesta pasa por un verificador: los PN deben estar activos y no descartados por el motor, los montos deben salir del catálogo y no puede haber PN inventados. Si no pasa, responde el motor. El bucle de tool calling viene del agente de David.
 
 | Variable | Valores |
@@ -206,7 +208,7 @@ El bundle ([databricks.yml](databricks.yml)) crea un job de 5 tareas y la app. L
 - Con ese texto (distinto al de pypdf), la evaluación da **100% de acierto y 100% del verificador** en las 37 consultas, y la matriz tiene los mismos sustitutos que en local.
 - El índice de Vector Search tiene los 130 fragmentos. En modo híbrido, la consulta del enunciado (E810 con RDMA e IPsec, sólo activos) devuelve primero la ConnectX-7 y después la BCM57508.
 - La app de Databricks Apps **lee los PDFs directamente del volumen** (`PDFS_VOLUME` en [app.yaml](app.yaml)), con permiso de sólo lectura declarado en el bundle. Si alguien sube un datasheet nuevo al volumen, basta con "Recargar desde Unity Catalog" en la barra lateral.
-- El LLM opcional usa Foundation Model APIs (`databricks-meta-llama-3-3-70b-instruct`) con permiso `CAN_QUERY`. Viene apagado; se enciende en la barra lateral.
+- El LLM usa Foundation Model APIs (`databricks-meta-llama-3-3-70b-instruct`) con permiso `CAN_QUERY`. El respaldo entra solo cuando hace falta; el resumen viene apagado y se enciende en la barra lateral.
 
 **Notas para Free Edition:**
 - El cómputo serverless no siempre puede leer por FUSE los archivos grandes del bundle. Por eso los PDFs van en el volumen y los notebooks bajan el código del motor con la API del workspace.
@@ -247,7 +249,7 @@ Emerson interno ([vistas_emerson.py](vistas_emerson.py)):
 - **Alertas:** cruza la base instalada con la matriz: clientes afectados, venta posible, correo listo por cliente y solicitudes que llegaron de la vista del cliente ([alertas.py](src/motor/alertas.py)). La base instalada es de **ejemplo, con clientes ficticios** ([datos/clientes_demo.csv](datos/clientes_demo.csv)).
 - **Matriz, Panorama, Evaluación y Catálogo:** sustitutos por pieza, inventario que puede moverse, calidad de datos, sistema contra RAG y specs con evidencia.
 
-La barra lateral (cerrada por defecto) tiene la configuración de la demo: fuente de datos y LLM.
+La barra lateral (cerrada por defecto) tiene la configuración de la demo: fuente de datos, resumen con LLM y asistente agéntico.
 
 ## Prueba de escalabilidad: agregar productos sin tocar código
 
