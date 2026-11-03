@@ -1,0 +1,17 @@
+[
+  {"id": "d01_ejemplo_readme", "grupo": "david", "q": "Necesito una tarjeta de red 100 Gigabit Ethernet con soporte RDMA y offload de IPsec. Usábamos la Intel E810 pero ya no la encuentro. ¿Qué alternativa me recomiendan?", "top": ["BCM57508", "MCX75310AAS-NEAT"]},
+  {"id": "d02_por_pn", "grupo": "david", "q": "¿Tienen el E810-CQDA2?", "top": ["MCX75310AAS-NEAT", "BCM57508"]},
+  {"id": "d03_por_pn", "grupo": "david", "q": "Busco reemplazo para la USB-2627 de MCC", "top": ["USB-2633"]},
+  {"id": "d04_inferido", "grupo": "david", "q": "Necesito un DAQ USB de 16 canales a 16 bits, antes usaba la USB-1608GX", "top": ["USB-1808X", "USB-2633"]},
+  {"id": "d05_por_pn", "grupo": "david", "q": "¿Qué me recomiendan en lugar de la A100 de 80GB para entrenamiento de IA?", "top": ["H100-SXM5", "MI300X"]},
+  {"id": "d06_inferido", "grupo": "david", "q": "Tengo un diseño con ATSAMD21G18A y ya no lo consigo", "top": ["STM32H743ZIT6", "RP2040", "ESP32-S3"]},
+  {"id": "d07_sin_sustituto", "grupo": "david", "q": "Necesito un IMU de 6 ejes como el MPU-6050", "top": []},
+  {"id": "d08_sin_sustituto", "grupo": "david", "q": "Busco un regulador de voltaje de 60A para VRM de servidor, el IR3555 ya no está", "top": []},
+  {"id": "d09_sin_sustituto", "grupo": "david", "q": "¿Tienen algo que reemplace el Cortex-A78?", "top": []},
+  {"id": "d10_parcial", "grupo": "david", "q": "Necesito un SSD NVMe empresarial U.2 de 6.4TB, usaba el WD Ultrastar SN860", "top": ["MZ-V9P2T0"], "acepta_ninguno": true},
+  {"id": "d11_ya_activo", "grupo": "david", "q": "Quiero 50 unidades de la RTX 4090", "top": ["RTX-4090"]},
+  {"id": "d12_stock", "grupo": "david", "q": "Necesito 100 ConnectX-7 para un cluster", "top": ["MCX75310AAS-NEAT", "BCM57508"]},
+  {"id": "d13_stock_insuficiente", "grupo": "david", "q": "Necesito 200 tarjetas de red de 100GbE o más", "top": ["MCX75310AAS-NEAT", "BCM57508"]},
+  {"id": "d14_presupuesto", "grupo": "david", "q": "Busco una FPGA para reemplazar la Artix-7 XC7A200T con presupuesto menor a 100 USD", "top": ["ICE40UP5K"]},
+  {"id": "d15_inferido", "grupo": "david", "q": "Ocupo una tarjeta DAQ barata de 8 canales para laboratorio de escuela, antes usábamos la NI USB-6001", "top": ["USB-2633", "USB-1808X", "AD7606"]}
+]

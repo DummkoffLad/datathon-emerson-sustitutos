@@ -51,6 +51,12 @@ with st.sidebar:
               help="La recomendación siempre la calcula el motor determinista. El LLM sólo interpreta "
                    "la pregunta y redacta un resumen que pasa por el verificador.")
     st.caption(f"Proveedor: {llm.proveedor()}" if llm.disponible() else "Sin credenciales: modo determinista")
+    if llm.proveedor() == "databricks" and llm.disponible():
+        st.session_state.setdefault("usar_agente", True)
+        st.toggle("Asistente agéntico", key="usar_agente",
+                  help="En el chat, el LLM decide qué herramientas del motor llamar (una por pieza, listas, "
+                       "búsqueda en datasheets). La recomendación sigue siendo del motor y la respuesta pasa "
+                       "por un verificador; si no pasa, responde el motor.")
 
 # ---------------------------------------------------------------- navegación
 n_carrito = len(estado.carrito())

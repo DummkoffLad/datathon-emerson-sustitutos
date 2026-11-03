@@ -89,6 +89,22 @@ def usar_llm() -> bool:
     return bool(st.session_state.get("usar_llm", False))
 
 
+def agente_disponible() -> bool:
+    """El chat usa el agente (LLM + herramientas del motor) con Foundation Model APIs de Databricks."""
+    from motor import llm
+    return llm.proveedor() == "databricks" and llm.disponible() and st.session_state.get("usar_agente", True)
+
+
+@st.cache_resource(show_spinner=False)
+def _cargar_agente(carpeta: str):
+    from motor.agente import Agente
+    return Agente(_cargar_motor(carpeta))
+
+
+def agente():
+    return _cargar_agente(str(FUENTES[fuente()]))
+
+
 # ---------------------------------------------------------------- cotización del cliente
 def carrito() -> list[dict]:
     return st.session_state.setdefault("carrito", [])

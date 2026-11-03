@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import re
 
 import pandas as pd
 import streamlit as st
@@ -262,20 +263,37 @@ def mi_cotizacion():
                                                 f"total ${total:,.2f}")
 
 
+def _respuesta_agente(agente: dict | None):
+    """Texto del agente (LLM + herramientas del motor) arriba de las tarjetas del motor."""
+    if not agente:
+        return
+    if agente["fuente"] == "agente":
+        st.markdown(re.sub(r"\n*\**RECOMENDACI[OÓ]N:.*$", "", agente["respuesta"].strip(), flags=re.I | re.S))
+    else:
+        st.caption("La respuesta del agente no pasó el verificador; se muestra la del motor.")
+    with st.expander("Cómo llegó a la respuesta"):
+        pasos = [f"{n}. `{t['herramienta']}` {t['args']}" for n, t in enumerate(agente["traza"], 1)]
+        st.markdown("\n".join(pasos) or "Sin llamadas a herramientas.")
+        fallas = [c["check"] for c in agente["verificacion"]["checks"] if not c["ok"]]
+        st.caption("Verificador: " + ("aprobó la respuesta" if not fallas else "rechazó: " + "; ".join(fallas)))
+
+
 def asistente():
     mensajes = st.session_state.setdefault("mensajes", [])
     st.session_state.setdefault("contexto", None)
     if mensajes:
         _, c2 = st.columns([5, 1])
         if c2.button("Nueva conversación", icon=":material/add:", width="stretch"):
-            st.session_state["mensajes"], st.session_state["contexto"] = [], None
+            st.session_state["mensajes"], st.session_state["contexto"], st.session_state["historial"] = [], None, []
             st.rerun()
     else:
         html('<div class="hero-empty"><h1>¿No sabes el número de parte?</h1>'
              '<p>Describe lo que necesitas o lo que usabas. El asistente busca en el catálogo y te explica qué cambia.</p></div>')
     for i, msg in enumerate(mensajes):
         html(ui.pregunta(msg["pregunta"]))
-        resultado(msg["resp"], f"chat{i}")
+        _respuesta_agente(msg.get("agente"))
+        if msg["resp"] is not None:
+            resultado(msg["resp"], f"chat{i}")
     pregunta = st.chat_input("Describe la pieza que necesitas")
     if not mensajes:
         with st.container(key="sugerencias"):
@@ -286,7 +304,15 @@ def asistente():
                         pregunta = consulta
     if pregunta:
         with st.spinner("Buscando en el catálogo…"):
-            resp = estado.motor().responder(pregunta, contexto=st.session_state["contexto"], usar_llm=estado.usar_llm())
-        st.session_state["contexto"] = resp["contexto"]
-        mensajes.append({"pregunta": pregunta, "resp": resp})
+            agente = None
+            if estado.agente_disponible():
+                historial = st.session_state.setdefault("historial", [])
+                agente = estado.agente().responder(pregunta, historial=historial)
+                resp = agente["resp_motor"]
+                historial += [{"role": "user", "content": pregunta}, {"role": "assistant", "content": agente["respuesta"][:1500]}]
+            else:
+                resp = estado.motor().responder(pregunta, contexto=st.session_state["contexto"], usar_llm=estado.usar_llm())
+        if resp is not None:
+            st.session_state["contexto"] = resp["contexto"]
+        mensajes.append({"pregunta": pregunta, "resp": resp, "agente": agente})
         st.rerun()

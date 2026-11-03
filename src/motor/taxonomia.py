@@ -171,7 +171,7 @@ def atributo(categoria: str, clave: str) -> Atributo | None:
 
 # Palabras (español e inglés) para reconocer la categoría en una consulta libre.
 PALABRAS_CATEGORIA: dict[str, list[str]] = {
-    "Network": ["tarjeta de red", "nic", "ethernet", "gbe", "gigabit", "network", "rdma",
+    "Network": ["tarjeta de red", "tarjetas de red", "nic", "ethernet", "gbe", "gigabit", "network", "rdma",
                 "smartnic", "adaptador de red", "red de 100", "red de 200", "red de 400", "roce", "iwarp"],
     "GPU": ["gpu", "tarjeta gráfica", "tarjeta grafica", "tarjeta de video", "acelerador",
             "accelerator", "tensor core", "cuda", "entrenamiento de ia", "ai training", "inferencia"],

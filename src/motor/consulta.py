@@ -56,6 +56,8 @@ _REQUISITOS = [
     ("Network", r"\bptp\b|1588", lambda m: [_r("ptp", "==", True, "PTP / IEEE 1588")]),
     ("GPU", r"(\d+)\s*gb\b", lambda m: [_r("memoria_gb", ">=", _num(m.group(1)), f"{m.group(1)} GB de memoria o más")]),
     ("GPU", r"nvlink|multi-?gpu", lambda m: [_r("multi_gpu", "==", True, "interconexión multi-GPU")]),
+    ("GPU", r"cl[uú]ster|entrenamiento distribuido|distributed training|data ?center|centro de datos",
+     lambda m: [_r("multi_gpu", "==", True, "uso en cluster (interconexión multi-GPU)")]),
     ("GPU", r"\bmig\b|multi-instance", lambda m: [_r("mig", "==", True, "Multi-Instance GPU")]),
     ("GPU", r"\bcuda\b", lambda m: [_r("ecosistema", "==", "CUDA", "ecosistema CUDA")]),
     ("GPU", r"\brocm\b", lambda m: [_r("ecosistema", "==", "ROCm", "ecosistema ROCm")]),
@@ -156,7 +158,8 @@ class Motor:
         if pns:
             return self.productos[pns[0]]["categoria"]
         bajo = texto.lower()
-        puntos = {cat: sum(1 for p in palabras if re.search(r"(?<!\w)" + re.escape(p) + r"(?![a-záéíóúñ])", bajo))
+        # Se acepta un número pegado antes ("100gbe") y plural después ("gpus", "sensores").
+        puntos = {cat: sum(1 for p in palabras if re.search(r"(?<![a-záéíóúñ])" + re.escape(p) + r"(?:e?s)?(?![a-záéíóúñ])", bajo))
                   for cat, palabras in taxonomia.PALABRAS_CATEGORIA.items()}
         cat, n = max(puntos.items(), key=lambda kv: kv[1])
         return cat if n else None
@@ -214,8 +217,10 @@ class Motor:
             intencion["pns"] = [contexto["pn"]]
             intencion["categoria"] = self.productos[contexto["pn"]]["categoria"]
             intencion["de_contexto"] = True
-        requisitos = self.extraer_requisitos(pregunta, intencion["categoria"], intencion["pns"]) \
-            + intencion.pop("requisitos_llm", [])
+        requisitos = self.extraer_requisitos(pregunta, intencion["categoria"], intencion["pns"])
+        # Las reglas ganan: del LLM solo entran atributos que las reglas no vieron.
+        vistos = {r["clave"] for r in requisitos}
+        requisitos += [r for r in intencion.pop("requisitos_llm", []) if r["clave"] not in vistos]
         if intencion["pns"]:
             # "la A100 SXM4" describe la pieza original, no es un requisito para el sustituto.
             no_activos = [pn for pn in intencion["pns"] if self.productos[pn]["status"] != "ACTIVE"]
@@ -258,6 +263,16 @@ class Motor:
                 try:
                     valor = float(str(valor).replace(",", ""))
                 except ValueError:
+                    continue
+                req["operador"] = ">=" if attr.comparacion == "mayor" else "<="
+            elif attr.comparacion in ("conjunto", "tipo", "igual"):
+                # Solo valores que existen en el catálogo: el LLM inventaba "tipo == USB" o "clase incluye NVMe"
+                # y el motor descartaba todo. "RDMA == 1" tampoco dice qué protocolo.
+                conocidos = set()
+                for p in self.productos.values():
+                    v = (p["specs"].get(attr.clave) or {}).get("valor") if p["categoria"] == intencion["categoria"] else None
+                    conocidos |= {str(x).lower() for x in (v if isinstance(v, (list, tuple, set)) else [v]) if x is not None}
+                if str(valor).strip().lower() not in conocidos:
                     continue
             elif attr.comparacion == "bool":
                 valor = str(valor).lower() in ("true", "sí", "si", "yes", "1")
