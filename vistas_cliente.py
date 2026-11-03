@@ -132,27 +132,76 @@ def resultado(resp: dict, clave: str):
 
 
 # ---------------------------------------------------------------- páginas
+def _necesita_agente(resp: dict) -> bool:
+    """El asistente entra solo cuando el motor no encontró la pieza o la pregunta mezcla piezas de distinto tipo."""
+    if not estado.agente_disponible():
+        return False
+    productos = estado.motor().productos
+    categorias = {productos[pn]["categoria"] for pn in resp["intencion"]["pns"]}
+    return resp["tipo"] == "fuera_de_alcance" or len(categorias) > 1
+
+
+def _consultar(texto: str, archivo=None) -> dict:
+    if archivo is not None:
+        try:
+            df = lista.leer_tabla(archivo.name, archivo.getvalue())
+        except Exception as error:  # archivo dañado o con otro formato
+            return {"pregunta": f"📎 {archivo.name}", "error": f"No pude leer el archivo: {error}"}
+        return {"pregunta": f"📎 {archivo.name}", "reporte": lista.analizar(estado.motor(), lista.normalizar(df))}
+    resp = estado.motor().responder(texto, usar_llm=estado.usar_llm())
+    if _necesita_agente(resp):
+        historial = st.session_state.setdefault("historial_busqueda", [])
+        agente = estado.agente().responder(texto, historial=historial)
+        historial += [{"role": "user", "content": texto}, {"role": "assistant", "content": agente["respuesta"][:1500]}]
+        return {"pregunta": texto, "resp": agente["resp_motor"], "agente": agente}
+    return {"pregunta": texto, "resp": resp}
+
+
 def buscar():
-    q = st.session_state.get("busqueda")
-    html('<div class="search-hero"><h1>Encuentra el reemplazo de tu pieza</h1>'
-         '<p>Escribe el número de parte que ya no encuentras. Te decimos si sigue disponible y, si no, con qué reemplazarla.</p></div>')
-    with st.form("form_buscar", border=False):
-        c1, c2 = st.columns([6, 1], vertical_alignment="bottom")
-        texto = c1.text_input("Buscar", value=q or "", placeholder="Número de parte o descripción, p. ej. A100",
-                              label_visibility="collapsed")
-        enviado = c2.form_submit_button("Buscar", type="primary", width="stretch")
-    if enviado and texto.strip() and texto.strip() != q:
-        st.session_state["busqueda"] = texto.strip()
+    """Una sola barra, como un buscador: número de parte, descripción o un archivo con la lista de piezas."""
+    mensajes = st.session_state.setdefault("busquedas", [])
+    if mensajes:
+        _, c2 = st.columns([5, 1])
+        if c2.button("Nueva búsqueda", icon=":material/add:", width="stretch"):
+            st.session_state["busquedas"], st.session_state["historial_busqueda"] = [], []
+            st.session_state.pop("frecuentes", None)  # si no, la última píldora se vuelve a buscar sola
+            st.rerun()
+    else:
+        html('<div class="search-hero"><h1>Encuentra el reemplazo de tu pieza</h1>'
+             '<p>Escribe el número de parte que ya no encuentras o descríbela. Si tienes muchas, adjunta tu lista '
+             '(Excel o CSV) con el clip.</p></div>')
+    for i, msg in enumerate(mensajes):
+        html(ui.pregunta(msg["pregunta"]))
+        if msg.get("error"):
+            st.error(msg["error"])
+        elif msg.get("reporte"):
+            _reporte_lista(msg["reporte"], f"b{i}")
+        else:
+            _respuesta_agente(msg.get("agente"))
+            if msg["resp"] is not None:
+                resultado(msg["resp"], f"b{i}")
+    pendiente = None
+    if not mensajes:
+        elegida = st.pills("Búsquedas frecuentes", FRECUENTES + ["Lista de ejemplo"], key="frecuentes",
+                           label_visibility="collapsed")
+        pendiente = elegida
+    entrada = st.chat_input("Número de parte o descripción… o adjunta tu lista", accept_file=True,
+                            file_type=["csv", "xlsx", "xls"])
+    if entrada:
+        texto = (entrada.text or "").strip()
+        archivo = entrada.files[0] if entrada.files else None
+        if texto or archivo:
+            with st.spinner("Buscando en el catálogo…"):
+                mensajes.append(_consultar(texto, archivo))
+            st.rerun()
+    elif pendiente == "Lista de ejemplo":
+        df = pd.read_csv(io.StringIO(lista.EJEMPLO))
+        mensajes.append({"pregunta": "📎 lista de ejemplo", "reporte": lista.analizar(estado.motor(), lista.normalizar(df))})
         st.rerun()
-    elegida = st.pills("Búsquedas frecuentes", FRECUENTES, key=f"frecuentes_{q}", label_visibility="collapsed")
-    if elegida:
-        st.session_state["busqueda"] = elegida
+    elif pendiente:
+        with st.spinner("Buscando en el catálogo…"):
+            mensajes.append(_consultar(pendiente))
         st.rerun()
-    if not q:
-        html('<div class="kv muted" style="margin-top:28px">¿Tienes muchas piezas? Revísalas todas de una vez.</div>')
-        st.page_link(estado.PAGINAS["lista"], label="Revisar mi lista de piezas", icon=":material/checklist:")
-        return
-    resultado(estado.motor().responder(q, usar_llm=estado.usar_llm()), "buscar")
 
 
 def mi_lista():
@@ -183,8 +232,12 @@ def mi_lista():
         st.session_state["reporte_lista"] = lista.analizar(estado.motor(), lista.normalizar(df))
 
     rep = st.session_state.get("reporte_lista")
-    if not rep:
-        return
+    if rep:
+        _reporte_lista(rep, "pagina")
+
+
+def _reporte_lista(rep: dict, clave: str):
+    """Semáforo, costo y descargas de una lista de piezas (página Mi lista y archivo adjunto en la barra)."""
     t = rep["totales"]
     html(ui.kpis([
         ("Piezas revisadas", str(t["piezas"]), f"{t['no_encontradas']} no encontradas" if t["no_encontradas"] else "todas encontradas", ""),
@@ -206,7 +259,8 @@ def mi_lista():
             pendientes.append({"pn": r["pn"] or r["texto"], "descripcion": r["descripcion"] or "",
                                "motivo": ui.ESTADO_LISTA[r["estado"]][0].lower()})
     c1, c2, c3, _ = st.columns([1.6, 1.4, 1.6, 1.4])
-    if c1.button("Agregar todo a mi cotización", type="primary", icon=":material/add_shopping_cart:", width="stretch"):
+    if c1.button("Agregar todo a mi cotización", type="primary", icon=":material/add_shopping_cart:", width="stretch",
+                 key=f"lista_add_{clave}"):
         for l in lineas:
             estado.agregar(l["pn"], l["unidades"], l["reemplaza"], avisar=False, sumar=True)
         st.toast(f"{len(lineas)} partidas agregadas a tu cotización", icon=":material/check:")
@@ -214,10 +268,12 @@ def mi_lista():
     lista.a_tabla(rep).to_excel(excel, index=False)
     c2.download_button("Reporte en Excel", excel.getvalue(), file_name="reporte_obsolescencia.xlsx",
                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                       icon=":material/table_view:", width="stretch")
+                       icon=":material/table_view:", width="stretch",
+                       key=f"lista_xls_{clave}")
     if lineas:
         c3.download_button("Paquete de migración", paquete.documento(lineas, migraciones, pendientes=pendientes),
-                           file_name="paquete_migracion.html", mime="text/html", icon=":material/download:", width="stretch")
+                           file_name="paquete_migracion.html", mime="text/html", icon=":material/download:", width="stretch",
+                           key=f"lista_paq_{clave}")
 
 
 def mi_cotizacion():
