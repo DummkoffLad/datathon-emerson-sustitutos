@@ -175,21 +175,6 @@ table.t tr.total td{font-weight:650; border-top:1px solid var(--line);}
 .src{font-size:12.5px; color:var(--ink2); padding:3px 0;}
 .src b{color:var(--ink); font-weight:600;}
 
-/* ---------- matriz ---------- */
-.mxs{background:var(--surface); border:1px solid var(--line); border-radius:14px; margin-top:14px; overflow:hidden;}
-.mx{display:grid; grid-template-columns:minmax(0,5fr) 20px minmax(0,7fr); align-items:center; gap:14px; padding:12px 18px;
-  border-bottom:1px solid var(--line-soft);}
-.mx:last-child{border-bottom:none;}
-.mx .o .n{font-size:13.5px; font-weight:600; color:var(--ink); margin:3px 0 4px;}
-.mx .arrow{color:var(--muted); font-size:15px; text-align:center;}
-.cand{display:inline-flex; align-items:center; gap:7px; border:1px solid var(--line); border-radius:9px; padding:4px 9px 4px 5px;
-  margin:3px 6px 3px 0; font-size:12.5px; color:var(--ink); background:#fff;}
-.cand .badge{padding:0 7px; font-size:11px;}
-.cand .pr{color:var(--ink2); font-variant-numeric:tabular-nums;}
-.cand.top{border-color:#c3c2b7; font-weight:600;}
-.tag{font-size:10.5px; font-weight:600; color:var(--ink2); background:var(--wash); border-radius:5px; padding:0 5px;}
-.none{font-size:13px; color:var(--crit-text);}
-
 /* ---------- vista cliente ---------- */
 .search-hero{padding:56px 0 22px; text-align:center;}
 .search-hero h1{font-size:36px; line-height:44px; font-weight:320; letter-spacing:0; color:var(--ink); margin:0 0 10px; padding:0;}
@@ -213,20 +198,6 @@ table.t tr.total td{font-weight:650; border-top:1px solid var(--line);}
 .empty-state{text-align:center; padding:56px 0; color:var(--ink2); font-size:14px;}
 .empty-state b{display:block; font-size:18px; color:var(--ink); margin-bottom:6px;}
 
-/* ---------- alertas ---------- */
-.al{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin:10px 0 4px;}
-.al.nuevo{border-color:#9ec5f4; box-shadow:0 0 0 3px #ecf3fd;}
-.al .flow{display:grid; grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr) auto; gap:12px; align-items:center; margin:12px 0 8px;}
-.al .flow .arrow{color:var(--muted); text-align:center;}
-.al .flow .n{font-size:13.5px; font-weight:600; color:var(--ink);}
-.al .flow .d{font-size:12px; color:var(--ink2);}
-.al .money{text-align:right; white-space:nowrap;}
-.al .money .v{font-size:18px; font-weight:700; color:var(--ink);}
-.al .money .l{font-size:11.5px; color:var(--muted);}
-.who{margin-top:4px;}
-.tag-new{font-size:11px; font-weight:700; color:#1c5cab; background:#ecf3fd; border:1px solid #c2d9f6; border-radius:999px;
-  padding:1px 8px; letter-spacing:0; text-transform:none;}
-
 /* ---------- KPIs ---------- */
 .kpis{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:6px 0 8px;}
 .kpi{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px 16px;}
@@ -235,17 +206,153 @@ table.t tr.total td{font-weight:650; border-top:1px solid var(--line);}
 .kpi .d{font-size:12px; color:var(--muted); margin-top:4px;}
 .kpi .d.good{color:var(--good-text);}
 
-/* ---------- barras comparativas ---------- */
-.bars{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px 20px;}
-.legend{display:flex; gap:16px; font-size:12px; color:var(--ink2); margin-bottom:6px;}
-.legend i{display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; vertical-align:-1px;}
-.bar-group{margin:12px 0 4px;}
-.bar-group .t{font-size:13px; color:var(--ink); font-weight:600; margin-bottom:6px;}
-.bar{display:grid; grid-template-columns:110px minmax(0,1fr) 52px; align-items:center; gap:10px; margin:4px 0;}
-.bar .lab{font-size:12px; color:var(--ink2);}
-.bar .track{height:12px; background:var(--wash); border-radius:4px; overflow:hidden;}
-.bar .fill{height:100%; border-radius:0 4px 4px 0;}
-.bar .val{font-size:12.5px; color:var(--ink); font-variant-numeric:tabular-nums; text-align:right;}
+/* ---------- Emerson interno: el lenguaje del buscador, sin cajas de tablero ---------- */
+@keyframes subir{from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;}}
+@keyframes crecer{from{transform:scaleX(0);} to{transform:scaleX(1);}}
+.int-hero{text-align:center; padding:22px 0 22px; animation:subir .45s cubic-bezier(.2,.7,.2,1) both;}
+.int-hero .eyebrow{color:var(--borde-fuerte);}
+.int-hero h1{font-size:40px; line-height:48px; font-weight:300; letter-spacing:-.01em; color:var(--ink); margin:8px auto 10px;
+  padding:0; max-width:820px;}
+.int-hero h1 b{font-weight:500; color:var(--accent); background:linear-gradient(100deg,var(--accent),#3f9bf0);
+  -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;}
+.int-hero [data-testid="stHeaderActionElements"], .int-sec [data-testid="stHeaderActionElements"]{display:none;}
+.int-hero p{font-size:14px; line-height:1.55; color:var(--ink2); margin:0 auto; max-width:620px;}
+.int-tag{display:inline-block; font-size:12px; color:var(--ink2); background:var(--wash); border-radius:999px; padding:3px 12px;
+  margin-top:12px;}
+.int-sec{text-align:center; margin:44px 0 16px;}
+.int-sec h2{font-size:24px; line-height:32px; font-weight:320; color:var(--ink); margin:0 0 4px; padding:0;}
+.int-sec p{font-size:13.5px; line-height:1.5; color:var(--ink2); margin:0 auto; max-width:620px;}
+.panel, .st-key-panel_alertas{background:rgba(255,255,255,.84); border:1px solid #dde8f4; border-radius:24px;
+  box-shadow:0 1px 2px rgba(18,72,133,.05), 0 18px 40px -26px rgba(18,72,133,.30);}
+.panel{padding:6px 24px; margin:10px 0 14px; animation:subir .5s .06s cubic-bezier(.2,.7,.2,1) both;}
+.panel .eyebrow{padding:14px 0 6px;}
+.st-key-panel_alertas{padding:4px 24px; gap:0;}
+.dos{display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:14px; align-items:start;}
+.dos.par{grid-template-columns:repeat(2,minmax(0,1fr));}
+.dos .panel{margin:0;}
+
+/* píldoras de filtro */
+[class*="st-key-seg_"]{margin:0 0 6px;}
+[class*="st-key-seg_"] button{background:transparent !important; border:0 !important; border-radius:9999px !important;
+  color:var(--ink2); min-height:34px; padding:0 14px; box-shadow:none !important;}
+[class*="st-key-seg_"] button:hover{color:var(--ink); background:var(--wash) !important;}
+[class*="st-key-seg_"] button[aria-checked="true"]{background:#e3eefc !important; color:var(--borde-fuerte) !important;}
+[class*="st-key-seg_"] button[aria-checked="true"] p{font-weight:600;}
+[class*="st-key-seg_"] p{font-size:13px;}
+
+/* cifras sueltas y medidores */
+.datos{display:flex; justify-content:center; flex-wrap:wrap; row-gap:12px; margin:0 auto 24px; animation:subir .5s .04s both;}
+.dato{padding:2px 32px; border-left:1px solid var(--line); text-align:center;}
+.dato:first-child{border-left:0;}
+.dato .v{font-size:26px; font-weight:300; color:var(--ink); line-height:1.2; font-variant-numeric:tabular-nums; white-space:nowrap;}
+.dato .l{font-size:12px; color:var(--muted); margin-top:2px;}
+.medidor{height:4px; border-radius:4px; background:var(--wash); overflow:hidden; margin-top:6px;}
+.medidor i{display:block; height:100%; border-radius:4px; background:var(--accent); transform-origin:left;
+  animation:crecer .7s cubic-bezier(.2,.7,.2,1) both;}
+.ltr{display:inline-flex; align-items:center; justify-content:center; flex:none; width:22px; height:22px; border-radius:50%;
+  border:1px solid; font-size:11.5px; font-weight:700; line-height:1;}
+.ltr.fab{box-shadow:0 0 0 2px #fff, 0 0 0 3.5px var(--borde-fuerte);}
+.ley{display:flex; justify-content:center; flex-wrap:wrap; gap:6px 18px; font-size:12px; color:var(--ink2); margin:0 0 14px;}
+.ley span{display:inline-flex; align-items:center; gap:7px;}
+
+/* fila pieza → reemplazo */
+.fa{display:grid; grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr) 118px; gap:14px; align-items:center;}
+.fa .flecha{color:var(--muted); text-align:center; font-size:15px;}
+.fa .n{font-size:13.5px; font-weight:600; color:var(--ink); line-height:1.3;}
+.fa .d{font-size:12px; color:var(--muted); margin-top:3px; line-height:1.5;}
+.fa .dest{display:flex; gap:10px; align-items:flex-start; min-width:0;}
+.fa .monto{text-align:right; min-width:0;}
+.fa .monto .v{font-size:19px; font-weight:400; color:var(--ink); line-height:1.2; font-variant-numeric:tabular-nums; white-space:nowrap;}
+.fa .monto .v.riesgo{font-size:14px; font-weight:600; color:var(--crit-text);}
+.fa .monto .s{font-size:11.5px; color:var(--muted); margin-top:1px;}
+.fa-pie{display:flex; flex-wrap:wrap; gap:3px 14px; font-size:12px; color:var(--ink2); margin-top:9px; line-height:1.5;}
+.fa-pie b{font-weight:600; color:var(--ink); font-variant-numeric:tabular-nums;}
+.fa-pie .nota{display:inline-flex; align-items:center; gap:6px; color:var(--muted);}
+.fa-pie .nota i{width:6px; height:6px; border-radius:50%; background:var(--line);}
+.fa-pie .nota.warn{color:var(--warn-text);} .fa-pie .nota.warn i{background:var(--warn);}
+.fa-pie .nota.opp{color:var(--accent);} .fa-pie .nota.opp i{background:var(--accent);}
+.renglon{padding:14px 0; border-bottom:1px solid var(--line-soft);}
+.renglon:last-child{border-bottom:0;}
+[class*="st-key-alerta_"]{padding:14px 0 14px; border-bottom:1px solid var(--line-soft); gap:0;}
+[class*="st-key-alerta_"] [data-testid="stHorizontalBlock"]{align-items:center;}
+[class*="st-key-acc_"]{gap:6px;}
+[class*="st-key-acc_"] button{background:var(--wash); border:0; color:var(--ink2); min-height:32px; padding:0 12px;}
+[class*="st-key-acc_"] button:hover{background:#e3eefc; color:var(--borde-fuerte);}
+[class*="st-key-acc_"] button p{font-size:12.5px;}
+.ent{display:grid; grid-template-columns:52px minmax(0,1fr) auto; gap:12px; align-items:center; padding:9px 0;
+  border-top:1px solid var(--line-soft); font-size:13px;}
+.ent .h{font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums;}
+.ent b{font-weight:600; color:var(--ink);}
+.ent small{display:block; color:var(--muted); font-size:12px; margin-top:1px;}
+
+/* mapa de sustitución */
+.mp{padding:4px 20px;}
+.mp-b{display:grid; grid-template-columns:124px minmax(0,1fr) 136px minmax(0,1fr); padding:12px 0; border-bottom:1px solid var(--line-soft);}
+.mp-b:last-child{border-bottom:0;}
+.mp-cat{font-size:12px; font-weight:600; color:var(--muted); padding:12px 8px 0 0; line-height:1.4;}
+.mp-col{display:flex; flex-direction:column; justify-content:center; min-width:0;}
+.mp-n{height:52px; display:flex; flex-direction:column; justify-content:center; min-width:0; padding:0 10px; border-radius:12px;
+  transition:background .15s;}
+.mp-n:hover{background:#eef5fe;}
+.mp-izq .mp-n{text-align:right;}
+.mp-n .t{font-size:13px; font-weight:600; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.mp-n .s{font-size:11.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px;}
+.mp-n.sin .t{color:var(--crit-text);}
+.mp-c{position:relative;}
+.mp-c svg{display:block; width:100%; height:100%; overflow:visible;}
+.mp-c path{fill:none; stroke-width:1.5; vector-effect:non-scaling-stroke; opacity:.5; transition:opacity .15s;}
+.mp-c path.top{stroke-width:2.25; opacity:.95;}
+.mp-c .ltr{position:absolute; transform:translate(-50%,-50%); background-clip:padding-box; transition:opacity .15s;}
+.ancla{position:absolute; width:7px; height:7px; border-radius:50%; background:#fff; border:1.5px solid #9db4cc; transform:translate(-50%,-50%);}
+.k-A{stroke:#0ca30c;} .k-B{stroke:#2a78d6;} .k-C{stroke:#eda100;} .k-X{stroke:#d03b3b;}
+.mp-m{display:none;}
+.mp-b:has(.o0:hover) :is(path,.ltr):not(.l0), .mp-b:has(.o1:hover) :is(path,.ltr):not(.l1),
+.mp-b:has(.o2:hover) :is(path,.ltr):not(.l2), .mp-b:has(.d0:hover) :is(path,.ltr):not(.m0),
+.mp-b:has(.d1:hover) :is(path,.ltr):not(.m1), .mp-b:has(.d2:hover) :is(path,.ltr):not(.m2){opacity:.1;}
+
+/* parte de un todo, comparaciones y especificaciones */
+.pg{max-width:720px; margin:0 auto 26px; animation:subir .5s .04s both;}
+.pg-b{display:flex; gap:2px;}
+.pg-s{min-width:0;}
+.pg-s i{display:block; height:8px; border-radius:4px; transform-origin:left; animation:crecer .7s cubic-bezier(.2,.7,.2,1) both;}
+.pg-s span{display:block; font-size:12px; color:var(--ink2); margin-top:7px; white-space:nowrap;}
+.pg-s b{font-weight:600; color:var(--ink);}
+.cmp-ley{display:flex; gap:16px; font-size:12px; color:var(--ink2); padding:16px 0 4px;}
+.cmp-ley i{display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; vertical-align:-1px;}
+.cmp-g{padding:12px 0; border-bottom:1px solid var(--line-soft);}
+.cmp-g:last-child{border-bottom:0;}
+.cmp-g .t{font-size:13px; font-weight:600; color:var(--ink); margin-bottom:2px;}
+.cmp-r{display:grid; grid-template-columns:minmax(0,1fr) 50px; gap:10px; align-items:center; margin-top:6px;}
+.cmp-r .tr{height:6px; border-radius:4px; background:var(--wash); overflow:hidden;}
+.cmp-r .tr i{display:block; height:100%; border-radius:4px; transform-origin:left; animation:crecer .8s cubic-bezier(.2,.7,.2,1) both;}
+.cmp-r .v{font-size:12.5px; color:var(--ink); text-align:right; font-variant-numeric:tabular-nums;}
+.fr{display:flex; justify-content:space-between; gap:12px; font-size:13px; color:var(--ink2); padding:9px 0;
+  border-bottom:1px solid var(--line-soft);}
+.fr:last-child{border-bottom:0;}
+.fr b{font-weight:600; color:var(--ink); font-variant-numeric:tabular-nums;}
+.fr.mal b{color:var(--crit-text);}
+.txt{font-size:13.5px; line-height:1.55; color:var(--ink2); padding-bottom:16px;}
+.txt b{font-weight:600; color:var(--ink);}
+.q{display:grid; grid-template-columns:150px minmax(0,1fr); gap:14px; padding:11px 0; border-bottom:1px solid var(--line-soft); font-size:13px;}
+.q:last-child{border-bottom:0;}
+.q .d{color:var(--ink2); line-height:1.5;}
+.st-key-selector{max-width:760px; margin:0 auto 6px;}
+.st-key-selector .react-aria-ComboBox > [role="group"]{border-radius:32px; border:1px solid transparent; padding:8px 14px; height:auto;
+  background:linear-gradient(var(--surface), var(--surface)) padding-box,
+    linear-gradient(100deg, var(--borde), var(--borde-fuerte) 50%, var(--borde)) border-box;
+  box-shadow:var(--shadow), 0 0 14px -2px var(--halo);}
+.st-key-selector input{font-size:15px;}
+.pf{padding:22px 28px 10px;}
+.pf-t{font-size:26px; line-height:34px; font-weight:320; color:var(--ink); margin:4px 0 4px;}
+.pf .datos{justify-content:flex-start; margin:20px 0 14px;}
+.pf .dato{text-align:left; padding:2px 28px;}
+.pf .dato:first-child{padding-left:0;}
+.sp{display:grid; grid-template-columns:minmax(0,190px) minmax(0,210px) minmax(0,1fr); gap:16px; padding:11px 0; border-top:1px solid var(--line-soft);}
+.sp .k{font-size:13px; color:var(--ink2);}
+.sp .v{font-size:13.5px; font-weight:600; color:var(--ink);}
+.sp .ev{font-size:12px; line-height:1.5; color:var(--muted);}
+.sp .ev b{display:block; font-weight:600; color:var(--ink2);}
+@media (prefers-reduced-motion: reduce){.int-hero, .panel, .datos, .pg, .medidor i, .pg-s i, .cmp-r .tr i{animation:none;}}
 
 /* ---------- portada ---------- */
 .brand{display:flex; align-items:center; gap:10px; margin:4px 0 18px;}
@@ -262,11 +369,22 @@ table.t tr.total td{font-weight:650; border-top:1px solid var(--line);}
   .dgrid{grid-template-columns:1fr;}
   .alt{grid-template-columns:minmax(0,1fr);}
   .alt .p{text-align:left;}
-  .mx{grid-template-columns:minmax(0,1fr);}
-  .al .flow{grid-template-columns:minmax(0,1fr);}
-  .al .flow .arrow{display:none;}
-  .al .money{text-align:left;}
-  .mx .arrow{display:none;}
+  .int-hero h1{font-size:30px; line-height:38px;}
+  .dos, .dos.par{grid-template-columns:minmax(0,1fr);}
+  .panel, .st-key-panel_alertas{padding-left:16px; padding-right:16px; border-radius:20px;}
+  .dato{padding:2px 18px;}
+  .fa{grid-template-columns:minmax(0,1fr); gap:8px;}
+  .fa .flecha{display:none;}
+  .fa .monto{text-align:left;}
+  .mp-b{grid-template-columns:minmax(0,1fr);}
+  .mp-c, .mp-der{display:none;}
+  .mp-cat{padding:0 10px 4px;}
+  .mp-n{height:auto; padding:6px 10px;}
+  .mp-izq .mp-n{text-align:left;}
+  .mp-m{display:flex; flex-wrap:wrap; gap:4px 12px; padding:2px 10px 8px; font-size:12px; color:var(--ink2);}
+  .mp-m span{display:inline-flex; align-items:center; gap:5px;}
+  .mp-m .ltr{width:18px; height:18px; font-size:10px;}
+  .q, .sp{grid-template-columns:minmax(0,1fr); gap:4px;}
   .ask span{max-width:92%;}
   .card{padding:14px;}
   .sep{margin:14px -14px 10px;}
@@ -590,70 +708,8 @@ def kpis(items: list[tuple[str, str, str, str]]) -> str:
     return f'<div class="kpis">{celdas}</div>'
 
 
-def barras(grupos: list[tuple[str, list[tuple[str, float, str]]]], leyenda: list[tuple[str, str]]) -> str:
-    """grupos: (título, [(serie, valor 0-100, color)]); leyenda: [(serie, color)]."""
-    ley = "".join(f'<span><i style="background:{c}"></i>{e(s)}</span>' for s, c in leyenda)
-    cuerpo = ""
-    for titulo, series in grupos:
-        filas = "".join(
-            f'<div class="bar" title="{e(s)}: {v:.1f}%"><div class="lab">{e(s)}</div><div class="track">'
-            f'<div class="fill" style="width:{v}%;background:{c}"></div></div><div class="val">{v:.1f}%</div></div>'
-            for s, v, c in series)
-        cuerpo += f'<div class="bar-group"><div class="t">{e(titulo)}</div>{filas}</div>'
-    return f'<div class="bars"><div class="legend">{ley}</div>{cuerpo}</div>'
-
-
-def tabla_panorama(filas: list[dict]) -> str:
-    cuerpo = ""
-    for fila in filas:
-        if fila["sustituto"]:
-            sust = f'<b>{e(fila["sustituto_desc"])}</b><small><span class="mono">{e(fila["sustituto"])}</span></small>'
-            grado = badge_grado(fila["grado"])
-            precio, stock = dinero(fila["precio"]), num(fila["stock_sustituto"])
-        else:
-            sust, grado, precio, stock = '<span class="muted">Sin sustituto en catálogo</span>', badge_grado("X"), "—", "—"
-        cuerpo += (f"<tr><td><b>{e(fila['desc'])}</b><small><span class='mono'>{e(fila['pn'])}</span></small></td>"
-                   f"<td>{badge_estatus(fila['status'])}</td><td>{sust}</td><td>{grado}</td>"
-                   f"<td class='r'>{precio}</td><td class='r'>{stock}</td></tr>")
-    return ("<div class='card' style='padding:6px 10px'><table class='t'><tr><th>Pieza no activa</th><th>Estatus</th>"
-            "<th>Mejor sustituto</th><th>Grado</th><th class='r'>Precio</th><th class='r'>Stock</th></tr>"
-            f"{cuerpo}</table></div>")
-
-
-def leyenda_grados() -> str:
-    return " ".join(badge_grado(g) for g in "ABCX")
-
-
-def ficha(p: dict, categoria: str | None = None) -> str:
-    ds = p["datasheet"]["archivo"] if p.get("datasheet") else "sin datasheet"
-    completitud = p["features"].get("completitud_specs") or 0
-    cuerpo = _encabezado(categoria or p["categoria"], p["descripcion"], p["pn"], p["fabricante"], badge_estatus(p["status"]))
-    cuerpo += _stats([(dinero(p["precio_usd"]), "por pieza"), (num(p["stock"]), "en stock"),
-                      (f"{completitud:.0%}", "specs completas")])
-    cuerpo += f'<div class="kv muted" style="font-size:12px">Fuente: {e(ds)}</div>'
-    return f'<div class="card">{cuerpo}</div>'
-
-
-def tabla_specs(filas: list[dict]) -> str:
-    cuerpo = "".join(f"<tr><td class='l'>{e(f['etiqueta'])}</td><td><b>{e(f['valor'])}</b></td>"
-                     f"<td class='l'>{e(f['seccion'])}<small>{e(f['evidencia'])}</small></td></tr>" for f in filas)
-    return ("<div class='card' style='padding:6px 10px'><table class='t'><tr><th>Especificación</th><th>Valor</th>"
-            f"<th>Evidencia en el PDF</th></tr>{cuerpo}</table></div>")
-
-
 TIPO_CALIDAD = {"contradiccion_en_datasheet": "Contradicción en el datasheet", "datasheet_sin_aviso": "Estatus sólo en catálogo",
                 "nrnd_sin_precio": "NRND con stock sin precio", "datasheet_huerfano": "Datasheet sin fila en catálogo"}
-SEVERIDAD = {"alta": "s-crit", "media": "s-warn", "baja": "s-neutral"}
-
-
-def tabla_calidad(problemas: list[dict]) -> str:
-    cuerpo = "".join(
-        f"<tr><td><span class='mono'>{e(q['pn'] or '—')}</span></td>"
-        f"<td><span class='badge {SEVERIDAD.get(q['severidad'], 's-neutral')}'>{e(q['severidad'])}</span></td>"
-        f"<td><b>{e(TIPO_CALIDAD.get(q['tipo'], q['tipo']))}</b><small>{e(q['detalle'])}</small></td></tr>"
-        for q in problemas)
-    return ("<div class='card' style='padding:6px 10px'><table class='t'><tr><th>Producto</th><th>Severidad</th>"
-            f"<th>Hallazgo</th></tr>{cuerpo}</table></div>")
 
 
 def tabla_faltantes(descartados: list[dict]) -> str:
@@ -665,21 +721,196 @@ def tabla_faltantes(descartados: list[dict]) -> str:
             f"<table class='t'>{filas}</table>")
 
 
-def lista_matriz(filas: list[dict]) -> str:
-    """filas: {pn, desc, status, candidatos: [{pn, grado, precio, fabricante}]}, candidatos ya ordenados."""
+# ---------------------------------------------------------------- Emerson interno
+FILA_MAPA = 52  # alto en px de cada nodo del mapa; la curva se dibuja de centro a centro
+
+
+def encabezado(seccion: str, titulo: str, texto: str, etiqueta: str | None = None) -> str:
+    """`titulo` y `texto` son HTML: la cifra que importa va en <b>."""
+    tag = f'<div class="int-tag">{e(etiqueta)}</div>' if etiqueta else ""
+    return f'<div class="int-hero"><div class="eyebrow">{e(seccion)}</div><h1>{titulo}</h1><p>{texto}</p>{tag}</div>'
+
+
+def seccion(titulo: str, texto: str = "") -> str:
+    return f'<div class="int-sec"><h2>{e(titulo)}</h2><p>{e(texto)}</p></div>'
+
+
+def datos(items: list[tuple[str, str]]) -> str:
+    """items: (valor, etiqueta)."""
+    celdas = "".join(f'<div class="dato"><div class="v">{v}</div><div class="l">{e(l)}</div></div>' for v, l in items)
+    return f'<div class="datos">{celdas}</div>'
+
+
+def letra(grado: str, fabricante: bool = False, clases: str = "", estilo: str = "") -> str:
+    titulo = GRADO_TXT[grado] + (" · lo recomienda el fabricante" if fabricante else "")
+    posicion = f' style="{estilo}"' if estilo else ""
+    return f'<span class="ltr g-{grado}{" fab" if fabricante else ""} {clases}" title="{e(titulo)}"{posicion}>{grado}</span>'
+
+
+def _estatus_corto(status: str) -> str:
+    return ESTATUS.get(status, (status,))[0].split(" · ")[0]
+
+
+def _medidor(valor: float, mayor: float) -> str:
+    return f'<div class="medidor"><i style="width:{100 * valor / (mayor or 1):.1f}%"></i></div>'
+
+
+def _pieza(titulo: str, pn: str, detalle: str) -> str:
+    return f'<div class="n">{e(titulo)}</div><div class="d"><span class="mono">{e(pn)}</span> &nbsp;{detalle}</div>'
+
+
+def _flujo(origen: str, grado: str, destino: str, derecha: str) -> str:
+    return (f'<div class="fa"><div>{origen}</div><div class="flecha">→</div>'
+            f'<div class="dest">{letra(grado)}<div>{destino}</div></div><div class="monto">{derecha}</div></div>')
+
+
+def fila_alerta(a: dict, mayor: float) -> str:
+    o, rec = a["original"], a["rec"]
+    origen = _pieza(o["descripcion"], o["pn"], e(_estatus_corto(o["status"])))
+    if rec:
+        destino = _pieza(rec["descripcion"], rec["pn"], f'{dinero(rec["precio_usd"])} c/u')
+        derecha = (f'<div class="v">{dinero(a["oportunidad_usd"], False)}</div><div class="s">venta posible</div>'
+                   + _medidor(a["oportunidad_usd"], mayor))
+    else:
+        destino = '<div class="n">Sin reemplazo</div><div class="d">Escalar a abastecimiento</div>'
+        derecha = f'<div class="v riesgo">En riesgo</div><div class="s">{a["unidades"]:,} unidades</div>'
+    pie = "<span>" + " · ".join(f'{e(c["cliente"])} <b>{c["unidades"]:,}</b>' for c in a["clientes"]) + "</span>"
+    for m in a["motivos"]:
+        if "Sin reemplazo" not in m:  # eso ya lo dice el destino
+            tipo = "opp" if m.startswith("Nuevo") else "warn" if "no alcanza" in m else ""
+            pie += f'<span class="nota {tipo}"><i></i>{e(m)}</span>'
+    return _flujo(origen, rec["grado"] if rec else "X", destino, derecha) + f'<div class="fa-pie">{pie}</div>'
+
+
+def entrantes(solicitudes: list[dict]) -> str:
+    filas = ""
+    for s in reversed(solicitudes):
+        pn = f'<span class="mono">{e(s["pn"])}</span>' if s["pn"] else ""
+        filas += (f'<div class="ent"><span class="h">{e(s["hora"])}</span><div><b>{e(s["tipo"])}</b>'
+                  f'<small>{e(s["detalle"])}</small></div><div>{pn}</div></div>')
+    return f'<div class="panel"><div class="eyebrow">Solicitudes de clientes · {len(solicitudes)}</div>{filas}</div>'
+
+
+def leyenda_mapa() -> str:
+    grados = "".join(f'<span>{letra(g)}{GRADO_TXT[g]}</span>' for g in "ABCX")
+    return f'<div class="ley">{grados}<span>{letra("B", True)}Lo recomienda el fabricante</span></div>'
+
+
+def _punto(y1: float, y2: float, t: float) -> tuple[float, float]:
+    """Punto de la curva M0,y1 C50,y1 50,y2 100,y2 en t, para poner la letra del grado sobre el enlace."""
+    u = 1 - t
+    return 150 * t * u + 100 * t ** 3, (u ** 3 + 3 * u * u * t) * y1 + (3 * u * t * t + t ** 3) * y2
+
+
+def _bloque_mapa(b: dict) -> str:
+    origenes, destinos, enlaces = b["origenes"], b["destinos"], b["enlaces"]
+    derecha = max(len(destinos), 1)
+    alto = max(len(origenes), derecha) * FILA_MAPA
+
+    def centro(i: int, n: int) -> float:
+        return (alto - n * FILA_MAPA) / 2 + (i + .5) * FILA_MAPA
+
+    varios = len(origenes) > 1
+    trazos = letras = ""
+    for x in enlaces:
+        y1, y2 = centro(x["o"], len(origenes)), centro(x["d"], derecha)
+        clases = f'l{x["o"]} m{x["d"]}'
+        trazos += (f'<path class="k-{x["grado"]} {clases}{" top" if x["mejor"] else ""}" '
+                   f'd="M0 {y1} C50 {y1} 50 {y2} 100 {y2}"></path>')
+        # La letra va donde las curvas ya se separaron: cerca del origen si llegan a lo mismo, cerca del destino si salen de una pieza.
+        px, py = _punto(y1, y2, .2 + .26 * (x["d"] % 2) if varios else .8 if derecha > 1 else .5)
+        letras += letra(x["grado"], x["fabricante"], clases, f"left:{px:.1f}%;top:{py:.1f}px")
+    if not destinos:
+        for i in range(len(origenes)):
+            y1, y2 = centro(i, len(origenes)), centro(0, 1)
+            trazos += f'<path class="k-X l{i} m0" d="M0 {y1} C50 {y1} 50 {y2} 100 {y2}"></path>'
+        letras = letra("X", False, "l0 m0", f"left:50%;top:{centro(0, 1):.1f}px")
+    anclas = "".join(f'<i class="ancla" style="left:0;top:{centro(i, len(origenes))}px"></i>' for i in range(len(origenes)))
+    anclas += "".join(f'<i class="ancla" style="left:100%;top:{centro(j, derecha)}px"></i>' for j in range(derecha))
+    izquierda = ""
+    for i, p in enumerate(origenes):
+        movil = "".join(f'<span>{letra(x["grado"])}{e(destinos[x["d"]]["pn"])}</span>' for x in enlaces if x["o"] == i)
+        izquierda += (f'<div class="mp-n o{i}"><div class="t">{e(p["descripcion"])}</div><div class="s">{e(p["pn"])} · '
+                      f'{e(_estatus_corto(p["status"]))}</div></div><div class="mp-m">{movil or "Sin sustituto activo"}</div>')
+    descartados = f'Descartados: {e(", ".join(b["descartados"]))}' if b["descartados"] else "Sin candidatos en la categoría"
+    nodos = "".join(f'<div class="mp-n d{j}"><div class="t">{e(d["descripcion"])}</div><div class="s">{e(d["pn"])} · '
+                    f'{dinero(d["precio_usd"], False)} · {num(d["stock"])} en stock</div></div>' for j, d in enumerate(destinos))
+    nodos = nodos or f'<div class="mp-n sin d0"><div class="t">Sin sustituto activo</div><div class="s">{descartados}</div></div>'
+    return (f'<div class="mp-b"><div class="mp-cat">{e(b["categoria"])}</div><div class="mp-col mp-izq">{izquierda}</div>'
+            f'<div class="mp-c" style="height:{alto}px"><svg viewBox="0 0 100 {alto}" preserveAspectRatio="none">{trazos}</svg>'
+            f'{anclas}{letras}</div><div class="mp-col mp-der">{nodos}</div></div>')
+
+
+def mapa(bloques: list[dict]) -> str:
+    """bloques: {categoria, origenes, destinos, enlaces: [{o, d, grado, mejor, fabricante}], descartados}."""
+    return f'<div class="panel mp">{"".join(_bloque_mapa(b) for b in bloques)}</div>'
+
+
+def barra_grados(conteo: dict[str, int]) -> str:
+    """Las piezas no activas por el grado de su mejor sustituto."""
+    celdas = "".join(f'<div class="pg-s" style="flex:{conteo[g]} 1 0"><i style="background:{COLOR_GRADO[g]}"></i>'
+                     f'<span><b>{g} · {conteo[g]}</b> {e(GRADO_TXT[g].lower())}</span></div>' for g in "ABCX" if conteo.get(g))
+    return f'<div class="pg"><div class="pg-b">{celdas}</div></div>'
+
+
+def lista_inventario(filas: list[dict]) -> str:
+    mayor = max((f["valor"] for f in filas), default=0)
     cuerpo = ""
-    for fila in filas:
-        if fila["candidatos"]:
-            chips = ""
-            for n, c in enumerate(fila["candidatos"]):
-                tag = '<span class="tag">fabricante</span>' if c["fabricante"] else ""
-                chips += (f'<span class="cand{" top" if n == 0 else ""}"><span class="badge g-{c["grado"]}">{c["grado"]}</span>'
-                          f'{e(c["pn"])}<span class="pr">{dinero(c["precio"], False)}</span>{tag}</span>')
+    for f in filas:
+        origen = _pieza(f["desc"], f["pn"], e(_estatus_corto(f["status"])))
+        if f["sustituto"]:
+            destino = _pieza(f["sustituto_desc"], f["sustituto"], f'{dinero(f["precio"])} c/u')
+            derecha = (f'<div class="v">{dinero(f["valor"], False)}</div><div class="s">{num(f["stock_sustituto"])} en stock</div>'
+                       + _medidor(f["valor"], mayor))
         else:
-            chips = '<span class="none">Sin sustituto en el catálogo activo</span>'
-        cuerpo += (f'<div class="mx"><div class="o"><span class="mono">{e(fila["pn"])}</span> {badge_estatus(fila["status"])}'
-                   f'<div class="n">{e(fila["desc"])}</div></div><div class="arrow">→</div><div>{chips}</div></div>')
-    return f'<div class="mxs">{cuerpo}</div>'
+            destino = '<div class="n">Sin sustituto en catálogo</div><div class="d">Demanda sin cubrir</div>'
+            derecha = '<div class="v riesgo">Sin salida</div>'
+        cuerpo += f'<div class="renglon">{_flujo(origen, f["grado"], destino, derecha)}</div>'
+    return f'<div class="panel">{cuerpo}</div>'
+
+
+def pendientes(compras: str, ventas: str) -> str:
+    bloques = [(t, c) for t, c in (("Para compras", compras), ("Para ventas", ventas)) if c]
+    celdas = "".join(f'<div class="panel"><div class="eyebrow">{t}</div><div class="txt">{c}</div></div>' for t, c in bloques)
+    return f'<div class="dos par" style="margin-top:14px">{celdas}</div>'
+
+
+def lista_calidad(problemas: list[dict]) -> str:
+    filas = "".join(f'<div class="q"><div><span class="mono">{e(q["pn"] or "—")}</span></div><div class="d">{e(q["detalle"])}</div></div>'
+                    for q in problemas)
+    return f'<div class="panel">{filas}</div>'
+
+
+def comparacion(metricas: list[tuple[str, float, float]], azul: str, gris: str) -> str:
+    """metricas: (título, este sistema, RAG ingenuo), de 0 a 100."""
+    ley = (f'<div class="cmp-ley"><span><i style="background:{azul}"></i>Este sistema</span>'
+           f'<span><i style="background:{gris}"></i>RAG ingenuo</span></div>')
+    cuerpo = ""
+    for titulo, sistema, rag in metricas:
+        filas = "".join(f'<div class="cmp-r" title="{s}: {v:.1f}%"><div class="tr"><i style="width:{v}%;background:{c}"></i></div>'
+                        f'<div class="v">{v:.1f}%</div></div>'
+                        for s, v, c in (("Este sistema", sistema, azul), ("RAG ingenuo", rag, gris)))
+        cuerpo += f'<div class="cmp-g"><div class="t">{e(titulo)}</div>{filas}</div>'
+    return f'<div class="panel">{ley}{cuerpo}</div>'
+
+
+def fracciones(titulo: str, grupos: list[tuple[str, str]]) -> str:
+    def mal(v: str) -> str:
+        hechos, total = v.split("/")
+        return " mal" if hechos != total else ""
+    filas = "".join(f'<div class="fr{mal(v)}"><span>{e(k)}</span><b>{e(v)}</b></div>' for k, v in grupos)
+    return f'<div class="panel"><div class="eyebrow">{e(titulo)}</div>{filas}</div>'
+
+
+def ficha_tecnica(p: dict, categoria: str | None, specs: list[dict]) -> str:
+    ds = p["datasheet"]["archivo"] if p.get("datasheet") else "sin datasheet"
+    completitud = p["features"].get("completitud_specs") or 0
+    cifras = datos([(dinero(p["precio_usd"]), "por pieza"), (num(p["stock"]), "en stock"), (f"{completitud:.0%}", "specs completas")])
+    filas = "".join(f'<div class="sp"><div class="k">{e(s["etiqueta"])}</div><div class="v">{e(s["valor"])}</div>'
+                    f'<div class="ev"><b>{e(s["seccion"])}</b>{e(s["evidencia"])}</div></div>' for s in specs)
+    return (f'<div class="panel pf"><div class="row"><div><div class="eyebrow" style="padding:0">{e(categoria or p["categoria"])}</div>'
+            f'<div class="pf-t">{e(p["descripcion"])}</div><div class="h-sub"><span class="mono">{e(p["pn"])}</span> &nbsp;'
+            f'{e(p["fabricante"])} · {e(ds)}</div></div><div>{badge_estatus(p["status"])}</div></div>{cifras}{filas}</div>')
 
 
 # ---------------------------------------------------------------- vista cliente
@@ -759,32 +990,6 @@ def tabla_lista(reporte: dict) -> str:
                    f"<td class='r'>{r['cantidad']:,}</td><td class='r'>{costo}{faltan}</td></tr>")
     return ("<div class='card' style='padding:6px 10px'><div class='tw'><table class='t'><tr><th>Pieza</th><th>Resultado</th>"
             "<th>Reemplazo</th><th class='r'>Cant.</th><th class='r'>Costo</th></tr>" + cuerpo + "</table></div></div>")
-
-
-def tarjeta_alerta(a: dict) -> str:
-    o, rec = a["original"], a["rec"]
-    clientes = "".join(f'<span class="chip">{e(c["cliente"])} · {c["unidades"]:,} uds</span>' for c in a["clientes"])
-    nuevo = '<span class="tag-new">Nuevo en catálogo</span> ' if a["nuevo"] else ""
-    if rec:
-        destino = (f'<div>{badge_grado(rec["grado"])}<div class="n" style="margin-top:4px">{e(rec["descripcion"])}</div>'
-                   f'<div class="d"><span class="mono">{e(rec["pn"])}</span> · {dinero(rec["precio_usd"])} c/u</div></div>')
-        monto = (f'<div class="money"><div class="v">{dinero(a["oportunidad_usd"], False)}</div>'
-                 '<div class="l">venta posible</div></div>')
-    else:
-        destino = ('<div><span class="badge g-X"><span class="k">X</span>Sin reemplazo</span>'
-                   '<div class="d" style="margin-top:4px">Escalar a abastecimiento</div></div>')
-        monto = '<div class="money"><div class="v">—</div><div class="l">riesgo de perder al cliente</div></div>'
-    motivos = ""
-    for m in a["motivos"]:
-        tipo = "opp" if m.startswith("Nuevo") else "warn" if ("Sin reemplazo" in m or "no alcanza" in m) else ""
-        motivos += aviso(m, tipo)
-    n = len(a["clientes"])
-    clase = "al nuevo" if a["nuevo"] else "al"
-    return (f'<div class="{clase}"><div class="eyebrow">{nuevo}{n} {"cliente" if n == 1 else "clientes"} · '
-            f'{a["unidades"]:,} unidades instaladas</div>'
-            f'<div class="flow"><div><div class="n">{e(o["descripcion"])}</div><div class="d"><span class="mono">'
-            f'{e(o["pn"])}</span> {badge_estatus(o["status"])}</div></div><div class="arrow">→</div>{destino}{monto}</div>'
-            f'<div class="who">{clientes}</div>{motivos}</div>')
 
 
 # Mientras el motor o el agente buscan, una luz recorre el borde de la barra (se quita sola en el rerun).

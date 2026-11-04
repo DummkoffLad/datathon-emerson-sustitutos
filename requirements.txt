@@ -1,6 +1,6 @@
 pypdf>=6.0
 pandas>=2.2
-streamlit>=1.50
+streamlit==1.66.1        # la versión probada: con >= Databricks conserva la que ya tiene instalada
 rapidfuzz>=3.9
 openpyxl>=3.1
 databricks-sdk>=0.40     # en Databricks: volumen de Unity Catalog y Foundation Model APIs
