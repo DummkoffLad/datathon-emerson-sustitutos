@@ -32,7 +32,10 @@ Reglas:
    B = ajustes menores, C = cambios importantes, X = no es sustituto): respeta su orden y nunca recomiendes algo que
    el motor descartó.
 3. Para listas o preguntas de inventario («¿qué descontinuados tienen sustituto?») usa listar_productos. Para dudas
-   técnicas puntuales usa buscar_specs o info_producto.
+   técnicas puntuales («¿la ConnectX-7 soporta PTP?») llama primero info_producto y, si hace falta, buscar_specs.
+   Contesta copiando entre «» la frase TEXTUAL del datasheet que lo respalda y di de qué PDF sale. Si ninguna
+   herramienta trae esa frase, di que el datasheet no lo menciona: no lo deduzcas. Si sólo contestaste una duda,
+   cierra con `RECOMENDACION: NINGUNO` o con el PN del que se habló.
 4. Si el cliente pide un producto ACTIVO con stock suficiente, entrégalo sin más: part number, precio USD y stock
    (y el total si dio cantidad). No ofrezcas sustitutos. Si su stock no alcanza, di cuántas faltan y ofrece las
    alternativas del plan.
@@ -41,7 +44,8 @@ Reglas:
    con sus ventajas o diferencias frente al original (usa el campo explicacion). Cita el PDF de donde sale.
    Si el motor responde sin_sustituto, dilo claro, explica el motivo y el siguiente paso. Si hay plan de pedido,
    explícalo con las cifras del plan (unidades, faltante y total).
-6. Responde en el idioma del cliente, breve y claro.
+6. Responde en el idioma del cliente, breve y claro. Si la pregunta no es sobre hardware del catálogo, dilo en
+   una frase y ofrece ayuda con piezas: no des consejos de otros temas.
 7. La ÚLTIMA línea debe ser exactamente `RECOMENDACION: <PN>` (varios separados por coma, el preferido primero) o
    `RECOMENDACION: NINGUNO` si no hay sustituto que recomendar."""
 
@@ -63,9 +67,10 @@ TOOLS = [
     _fn("info_producto", "Ficha de un part number: status, precio, stock, specs con su evidencia y hallazgos de calidad.",
         {"part_number": {"type": "string"}}, ["part_number"]),
     _fn("listar_productos",
-        "Lista productos del catálogo por status y/o categoría; para los no activos incluye su mejor sustituto.",
+        "Lista productos del catálogo por status, categoría y/o fabricante; para los no activos incluye su mejor sustituto.",
         {"status": {"type": "string", "enum": STATUS},
-         "categoria": {"type": "string", "enum": sorted(taxonomia.CATEGORIAS_ES)}}, []),
+         "categoria": {"type": "string", "enum": sorted(taxonomia.CATEGORIAS_ES)},
+         "fabricante": {"type": "string", "description": "nombre o parte del nombre del fabricante, p. ej. Microchip"}}, []),
     _fn("buscar_specs", "Busca texto en los datasheets (BM25) y devuelve los fragmentos con su archivo y sección.",
         {"consulta": {"type": "string"},
          "part_numbers": {"type": "string", "description": "PNs separados por coma para restringir (opcional)"}},
@@ -116,14 +121,18 @@ class Agente:
                     {"pn": c["pn"], "grado": c["grado"], "precio_usd": c["precio_usd"], "stock": c["stock"]}
                     for c in self.motor.candidatos_de(pn) if c["grado"] != "X"][:3]})}
 
-    def listar_productos(self, status: str | None = None, categoria: str | None = None) -> list[dict]:
+    def listar_productos(self, status: str | None = None, categoria: str | None = None,
+                         fabricante: str | None = None) -> list[dict]:
         filas = []
         for pn, p in self.motor.productos.items():
+            if fabricante and fabricante.lower() not in p["fabricante"].lower():
+                continue
             if status == "NO_ACTIVOS" and p["status"] == "ACTIVE" or status not in (None, "NO_ACTIVOS") and p["status"] != status:
                 continue
             if categoria and p["categoria"] != categoria:
                 continue
-            fila = {"pn": pn, "descripcion": p["descripcion"], "categoria": p["categoria"], "status": p["status"],
+            fila = {"pn": pn, "descripcion": p["descripcion"], "fabricante": p["fabricante"],
+                    "categoria": p["categoria"], "status": p["status"],
                     "precio_usd": p["precio_usd"], "stock": p["stock"]}
             if p["status"] != "ACTIVE":
                 mejor = next((c for c in self.motor.candidatos_de(pn) if c["grado"] != "X"), None)
@@ -156,13 +165,14 @@ class Agente:
             estado["permitidos"] |= {c["pn"] for c in ficha.get("sustitutos_del_motor", [])}
             return ficha
         if nombre == "listar_productos":
-            filas = self.listar_productos(args.get("status"), args.get("categoria"))
+            filas = self.listar_productos(args.get("status"), args.get("categoria"), args.get("fabricante"))
             for f in filas:
                 if f["status"] == "ACTIVE":
                     estado["permitidos"].add(f["pn"])
                 if f.get("mejor_sustituto"):
                     estado["permitidos"].add(f["mejor_sustituto"]["pn"])
-            return filas
+            estado["listados"].append(len(filas))
+            return {"encontrados": len(filas), "productos": filas}
         if nombre == "buscar_specs":
             return self.buscar_specs(args.get("consulta", ""), args.get("part_numbers"))
         raise ValueError(f"Herramienta desconocida: {nombre}")
@@ -190,6 +200,30 @@ class Agente:
         montos = [round(float(x.replace(",", "")), 2) for x in re.findall(r"\$\s*([\d,]+(?:\.\d+)?)", texto or "")]
         malos = [m for m in montos if m not in validos]
         check("los montos salen del catálogo o del plan de pedido", not malos, ", ".join(f"${m:,.2f}" for m in malos))
+        if any(estado.get("listados", [])):  # la herramienta sí encontró productos
+            check("no dice que no hay productos cuando la lista trae alguno",
+                  not re.search(r"no (?:hay|tenemos|encontr\w*|manejamos) (?:ning[uú]n )?productos?", texto or "", re.I))
+        # Una afirmación técnica sólo vale si cita textual lo que devolvió una herramienta (el LLM inventaba
+        # «la ConnectX-7 soporta PTP» y su datasheet no lo menciona).
+        fuentes = " ".join(estado.get("textos", []))
+        # Una cita es una frase (3+ palabras): el nombre de un PDF o de una sección no respalda nada.
+        citas = [c for c in re.findall(r"[«»\"“”]([^«»\"“”]{12,})[«»\"“”]", texto or "") if len(c.split()) >= 3]
+        inventadas = [c for c in citas if _plano(c) not in fuentes]
+        check("las citas salen textuales de los datasheets", not inventadas, "; ".join(c[:60] for c in inventadas))
+        if estado.get("herramientas") and estado["herramientas"] <= {"info_producto", "buscar_specs"}:
+            # La cita tiene que hablar de lo que se preguntó ("PTP"), no de otra cosa del mismo datasheet.
+            terminos = _terminos(estado.get("pregunta", ""), self.motor)
+            check("la cita habla de lo que se preguntó", not (citas and terminos) or any(
+                t in _plano(c) for c in citas for t in terminos), ", ".join(sorted(terminos)))
+            # Sin cita, sólo vale "el datasheet no lo menciona" o que lo preguntado sí esté en el texto consultado.
+            no_dice = re.search(r"no (?:lo |la )?(?:menciona|especifica|indica|incluye|dice)|no aparece|sin dato|"
+                                r"not (?:mentioned|specified)", texto or "", re.I)
+            check("la duda técnica tiene respaldo en el datasheet",
+                  citas or no_dice or all(t in fuentes for t in terminos), ", ".join(t for t in terminos if t not in fuentes))
+            # Y cada cifra de la respuesta tiene que estar en lo que devolvieron las herramientas ("700 W").
+            sin_pn = re.sub(r"\b[A-Z0-9][A-Z0-9\-]{4,}\b|RECOMENDACI[OÓ]N:.*", " ", texto or "")
+            cifras = [n for n in re.findall(r"\d+(?:[.,]\d+)?", sin_pn) if n not in fuentes]
+            check("las cifras de la respuesta salen de los datasheets", not cifras, ", ".join(cifras))
         return {"ok": all(c["ok"] for c in checks), "checks": checks}
 
     # ------------------------------------------------------------------ bucle del agente
@@ -203,6 +237,7 @@ class Agente:
 
     def responder(self, pregunta: str, historial: list[dict] | None = None) -> dict:
         estado = {"respuestas_motor": [], "permitidos": set(), "montos": set(), "pregunta": pregunta,
+                  "textos": [], "herramientas": set(), "listados": [],
                   "vistos": set(re.findall(r"\b[A-Z0-9][A-Z0-9\-]{4,}\b", pregunta.upper()))}  # lo que escribió el cliente
         mensajes = [{"role": "system", "content": SISTEMA}, *(historial or [])[-4:], {"role": "user", "content": pregunta}]
         traza, texto = [], None
@@ -225,6 +260,8 @@ class Agente:
                     traza.append({"herramienta": nombre, "args": args})
                     contenido_tool = json.dumps(salida, default=str, ensure_ascii=False)[:12000]
                     estado["vistos"] |= set(re.findall(r"\b[A-Z0-9][A-Z0-9\-]{4,}\b", contenido_tool))  # specs citables
+                    estado["textos"].append(_plano(" ".join(_textos_de(salida))))
+                    estado["herramientas"].add(nombre)
                     mensajes.append({"role": "tool", "tool_call_id": tc["id"], "content": contenido_tool})
         except Exception as exc:  # sin LLM o con error de red: responde el motor
             traza.append({"herramienta": "error_llm", "args": {"error": f"{type(exc).__name__}: {exc}"[:300]}})
@@ -242,6 +279,34 @@ class Agente:
             recs = [resp["original"]["pn"]] + recs
         return {"fuente": "motor (respaldo)", "respuesta": resp["texto"], "recomendacion": recs, "traza": traza,
                 "verificacion": verificacion, "resp_motor": resp, "texto_descartado": texto}
+
+
+_GENERICAS = set("""que qué cual cuál cuanto cuánto cuanta cuánta como cómo donde dónde los las del con para por una uno
+    soporta admite tiene tienen trae incluye cuenta compatible funciona consume consumo datasheet hoja datos
+    the does support supports have has with what which how much power draw it""".split())
+
+
+def _terminos(pregunta: str, motor) -> set[str]:
+    """Palabras de la pregunta que dicen QUÉ se pregunta: sin genéricas ni nombres de producto ("ptp", "rdma")."""
+    nombres = set(motor.alias) | {w for p in motor.productos.values() for w in _plano(p["descripcion"]).split()}
+    return {w for w in re.findall(r"[a-záéíóúñ0-9][a-záéíóúñ0-9\-]+", _plano(pregunta))
+            if len(w) >= 3 and w not in _GENERICAS and w not in nombres}
+
+
+def _textos_de(salida) -> list[str]:
+    """El texto de los datasheets en la salida de una herramienta (evidencias, fragmentos), sin nombres de campos:
+    que exista un campo "ptp" vacío no respalda que el producto soporte PTP."""
+    if isinstance(salida, dict):
+        return [t for k, v in salida.items() for t in ([v] if k in ("evidencia", "texto", "detalle") and isinstance(v, str)
+                                                         else _textos_de(v))]
+    if isinstance(salida, list):
+        return [t for v in salida for t in _textos_de(v)]
+    return [str(salida)] if isinstance(salida, (int, float)) and not isinstance(salida, bool) else []
+
+
+def _plano(texto: str) -> str:
+    """Para comparar citas: sin mayúsculas, escapes de JSON ni espacios de más."""
+    return re.sub(r"\s+", " ", texto.replace("\\n", " ").replace('\\"', '"')).strip().lower()
 
 
 def _texto(content) -> str:

@@ -163,6 +163,9 @@ class Motor:
         grupos = [(t, p, True) for t, p in tokens] + bigramas
         for tok, pos, admite_difuso in grupos:
             norm = normalizar_pn(tok)
+            # Letras que parecen dígitos, pegadas a dígitos: "E81O" -> "E810", "E8l0" -> "E810".
+            norm = re.sub(r"(?<=\d)[oO]|[oO](?=\d)", "0", norm)
+            norm = re.sub(r"(?<=\d)[lLI]|[lLI](?=\d)", "1", norm)
             if len(norm) < 4 or not re.search(r"\d", norm):
                 continue
             for pn in self.productos:
