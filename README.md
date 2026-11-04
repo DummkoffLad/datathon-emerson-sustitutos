@@ -121,7 +121,7 @@ Para reproducirla: `METODOS=rag,motor,motor_llm,integral,agente_david python eva
 
 ### La app completa en cada combinación de switches
 
-[eval/probar_modos.py](eval/probar_modos.py) corre la app real con `streamlit.testing.AppTest`. Activa los switches, escribe en la barra y revisa la respuesta. Cubre 5 combinaciones: todo apagado, solo agente, solo resumen, agente + resumen y Versión final. En cada una corre 22 búsquedas: pieza activa, stock insuficiente, descontinuada, con error de escritura, NRND, sin sustituto, requisitos, presupuesto, inyección, descripciones, dos piezas, seguimiento, dudas técnicas, inventario, fuera de alcance y pregunta larga.
+[eval/probar_modos.py](eval/probar_modos.py) corre la app real con `streamlit.testing.AppTest`. Activa los switches, escribe en la barra y revisa la respuesta. Cubre 5 combinaciones: todo apagado, solo agente, solo resumen, agente + resumen y Versión final. En cada una corre 23 búsquedas: pieza activa, stock insuficiente, descontinuada, con error de escritura, NRND, sin sustituto, requisitos, presupuesto, inyección, descripciones, dos piezas, una pieza más algo descrito de otra categoría, seguimiento, dudas técnicas, inventario, fuera de alcance y pregunta larga.
 
 En cada respuesta revisa:
 - que no haya errores en pantalla;
@@ -130,7 +130,7 @@ En cada respuesta revisa:
 - que no haya números de parte inventados;
 - que dé lo esperado de cada caso.
 
-Resultado: **110/110**. Todos los textos del agente y del LLM se revisaron además a mano contra los datasheets.
+Resultado: **115/115**. Todos los textos del agente y del LLM se revisaron además a mano contra los datasheets.
 
 ```bash
 python eval/probar_modos.py

@@ -1,7 +1,7 @@
 """Prueba la app real (streamlit AppTest) con cada combinación de switches y muchas búsquedas.
 
 Uso, desde la raíz del repo y con las variables del LLM (LLM_PROVIDER, LLM_MODEL y la sesión de Databricks):
-    python eval/probar_modos.py                                  # 5 modos x 22 búsquedas (~10 min)
+    python eval/probar_modos.py                                  # 5 modos x 23 búsquedas (~10 min)
     python eval/probar_modos.py salida.json version_final        # sólo un modo
     python eval/probar_modos.py salida.json todo_apagado typo,dos_piezas   # sólo algunos casos
 
@@ -53,6 +53,7 @@ CASOS = {
     "descriptiva_llm": (["sensor para medir vibraciones en un motor"], lambda r: all(x["pn"] != "BME680" for x in r["recomendaciones"])),
     "mas_barata": (["la GPU más barata"], lambda r: r["recomendaciones"] and r["recomendaciones"][0]["pn"] == "RTX-4090"),
     "dos_piezas": (["Necesito reemplazar 40 Intel E810 y 10 MPU-6050"], None),  # se revisa aparte
+    "pieza_y_descripcion": (["necesito unos sensores que midan vibración y un reemplazo para la Intel E810"], None),  # aparte
     "seguimiento": (["Intel E810", "¿y si necesito 200?"], lambda r: r["original"]["pn"] == "E810-CQDA2" and r["plan_pedido"]["cantidad"] == 200 and r["plan_pedido"]["faltante"] == 5),
     "tecnica_ptp": (["¿la ConnectX-7 soporta PTP?"], None),
     "tecnica_rdma": (["¿la BCM57508 soporta RDMA?"], None),
@@ -138,6 +139,12 @@ def resumen(res: dict) -> dict:
         fallas.append("técnica: afirma PTP sin respaldo")
     if caso == "fuera" and a_txt and re.search(r"RECOMENDACI[OÓ]N:(?!\s*NINGUNO)", a_txt):
         fallas.append("fuera de alcance: recomienda algo")
+    if caso == "pieza_y_descripcion":
+        tipos = {(r["original"] or {}).get("pn") or r["intencion"]["categoria"]: r["tipo"] for r in partes}
+        if set(tipos) != {"E810-CQDA2", "Sensor"} or tipos.get("E810-CQDA2") != "sustitucion":
+            fallas.append(f"pieza y descripción: {tipos}")
+        if any(x["pn"] == "BME680" for r in partes for x in r["recomendaciones"]):
+            fallas.append("pieza y descripción: recomienda el BME680, que no mide vibración")
     if caso == "dos_piezas":
         cant = {r["original"]["pn"]: r["intencion"]["cantidad"] for r in partes if r.get("original")}
         if cant != {"E810-CQDA2": 40, "MPU-6050": 10}:
