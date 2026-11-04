@@ -124,6 +124,8 @@ def carrito() -> list[dict]:
 def agregar(pn: str, unidades: int, reemplaza: str | None = None, avisar: bool = True, sumar: bool = False):
     """Agrega a la cotización sin pasarse del stock: no se cotiza lo que no se puede surtir."""
     tope = motor().productos[pn]["stock"] or 0
+    if int(unidades) < 1:  # ni cero ni negativos
+        return
     if tope <= 0:
         st.toast(f"{pn} no tiene stock", icon=":material/block:")
         return
