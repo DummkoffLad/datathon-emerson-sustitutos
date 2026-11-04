@@ -306,16 +306,21 @@ En la app, la barra lateral tiene un selector **"Fuente de datos → Con product
 
 ## Costos
 
-[costos/TCO_asistente_sustitutos.xlsx](costos/TCO_asistente_sustitutos.xlsx) contiene desarrollo, operación mensual, mantenimiento anual, TCO por escenario y ROI con sensibilidad. Todo está en fórmulas y los supuestos son editables. Se regenera con `python costos/generar_tco.py`.
+[costos/TCO_asistente_sustitutos.xlsx](costos/TCO_asistente_sustitutos.xlsx) es el costo de la tecnología: un resumen en dólares y pesos, desarrollo, mantenimiento de un año, operación, TCO y ROI con sensibilidad. No incluye sueldos. Todo está en fórmulas y los supuestos son editables. Se regenera con `python costos/generar_tco.py`.
 
-| | Gestionado (Databricks) | Lean (índice en memoria) |
+| | Todo en Databricks | Sin Vector Search |
 |---|---|---|
-| Operación mensual | $593 | $389 |
-| Mantenimiento anual | $3,840 | $3,840 |
-| TCO año 1 (incluye productivización) | $19,066 | $16,613 |
-| TCO año 2+ | $10,961 | $8,508 |
+| Construirlo (nube y LLM, una vez) | $651 | $242 |
+| Operación mensual | $574 | $369 |
+| Mantenimiento de un año | $281 | $281 |
+| TCO primer año | $7,816 | $4,955 |
+| TCO de cada año siguiente | $7,166 | $4,713 |
 
-Con los supuestos base (200 solicitudes de piezas no disponibles al mes, +15 pts de conversión, 15% de margen), el beneficio es de **~$116k al año** y la inversión se recupera en **~2 meses**. Las tarifas marcadas como "Verificar" deben confirmarse con el contrato de Databricks.
+Con los supuestos base (200 solicitudes de piezas no disponibles al mes, +15 pts de conversión, 15% de margen), la utilidad es de **~$81k al año** y la tecnología se recupera en **~1.2 meses**. Las tarifas marcadas como "Verificar" deben confirmarse con el contrato de Databricks. La demo corre en Databricks Free Edition sin costo, pero ahí la app se detiene cada 24 horas.
+
+**Cada búsqueda cuesta menos de un centavo de dólar:** $0 por número de parte, $0.0009 con el LLM de respaldo y $0.0027 si llega al agente. Lo que cuesta es tener el sistema encendido, no usarlo: con 5,000 búsquedas al mes en vez de 500, el total sube de $574 a $577.
+
+El LLM cuesta unos $0.32 al mes con 500 consultas: Llama 3.3 70B en Databricks ($0.50 / $1.50 por millón de tokens), con los tokens medidos en búsquedas reales. La mezcla (60% sólo reglas, 25% respaldo, 15% agente) es un supuesto editable. Con Claude Opus 5.5 el mismo uso costaría unos $2.75 al mes. Casi todo el costo es tener encendidos la app y Vector Search.
 
 ## Estructura
 
