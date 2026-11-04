@@ -119,6 +119,23 @@ Resultados (acierto sin recomendar nada prohibido; Llama 3.3 70B en Databricks c
 
 Para reproducirla: `METODOS=rag,motor,motor_llm,integral,agente_david python eval/comparar_metodos.py`. Los métodos con LLM necesitan las credenciales de Databricks, y el del agente de David también su repo y sus tablas. Las tablas se reproducen con su `run_all`, que corrió de punta a punta en una cuenta nueva en 5 minutos. El resultado queda en [salida/comparacion_metodos.json](salida/comparacion_metodos.json).
 
+### La app completa en cada combinación de switches
+
+[eval/probar_modos.py](eval/probar_modos.py) corre la app real con `streamlit.testing.AppTest`. Activa los switches, escribe en la barra y revisa la respuesta. Cubre 5 combinaciones: todo apagado, solo agente, solo resumen, agente + resumen y Versión final. En cada una corre 22 búsquedas: pieza activa, stock insuficiente, descontinuada, con error de escritura, NRND, sin sustituto, requisitos, presupuesto, inyección, descripciones, dos piezas, seguimiento, dudas técnicas, inventario, fuera de alcance y pregunta larga.
+
+En cada respuesta revisa:
+- que no haya errores en pantalla;
+- que pase el verificador;
+- que las recomendaciones estén activas, con el precio y el stock del catálogo;
+- que no haya números de parte inventados;
+- que dé lo esperado de cada caso.
+
+Resultado: **110/110**. Todos los textos del agente y del LLM se revisaron además a mano contra los datasheets.
+
+```bash
+python eval/probar_modos.py
+```
+
 **Lo que encontró el pipeline en los datos:**
 - **11 de 32** part numbers no están activos. **8** tienen sustituto y **3** no tienen ninguno en el catálogo:
   - MPU-6050: es un IMU y el único sensor activo es ambiental;
@@ -316,7 +333,8 @@ vistas_emerson.py      alertas, matriz, panorama, evaluación, catálogo
 estado.py, ui.py       estado compartido y componentes visuales
 app.yaml, .streamlit/  arranque en Databricks Apps y tema visual
 eval/                  consultas de prueba + evaluador con baseline RAG; comparar_metodos.py,
-                       casos de David y hold-out para la comparación de 5 métodos
+                       casos de David y hold-out para la comparación de 5 métodos;
+                       probar_modos.py, la app completa en cada combinación de switches
 demo_escalabilidad/    prueba de escalabilidad (2 productos nuevos + feed del ERP)
 databricks/notebooks/  pipeline en Databricks
 databricks.yml         bundle (job + app)
