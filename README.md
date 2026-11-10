@@ -2,6 +2,13 @@
 
 **Datathon MICAI 2026 · Reto 1 (Emerson)**
 
+![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-1.66-FF4B4B?logo=streamlit&logoColor=white)
+![Databricks](https://img.shields.io/badge/Databricks-Unity%20Catalog%20%C2%B7%20Vector%20Search%20%C2%B7%20Apps-FF3621?logo=databricks&logoColor=white)
+![Evaluación](https://img.shields.io/badge/acierto-100%25%20en%2042%20casos-2ea44f)
+
+![Búsqueda de la Intel E810 descontinuada: la app propone la ConnectX-7 y la BCM57508 con grado, precio, stock y lo que cambia](assets/captura.jpg)
+
 Un cliente busca "A100", ve que ya no se fabrica y normalmente ahí se pierde la venta. Aquí, en lugar de "no disponible", ve el reemplazo:
 - **grado de compatibilidad** (A/B/C, al estilo *form-fit-function* de la industria);
 - **precio y stock**;
@@ -134,6 +141,12 @@ Resultado: **115/115**. Todos los textos del agente y del LLM se revisaron adem�
 
 ```bash
 python eval/probar_modos.py
+```
+
+Sin credenciales de LLM también corre (los switches que necesitan LLM se quedan como están) y termina con código 1 si algo falla:
+
+```bash
+LLM_PROVIDER=none python eval/probar_modos.py salida.json todo_apagado
 ```
 
 **Lo que encontró el pipeline en los datos:**
@@ -354,3 +367,14 @@ costos/                Excel de TCO y su generador
   - registrar qué sustituto acepta cada cliente, para ajustar el ranking con datos reales;
   - conectar precio y stock en vivo desde el ERP;
   - exponer las herramientas como MCP para otros asistentes de la empresa.
+
+## Equipo
+
+Hecho en equipo para el Datathon MICAI 2026:
+
+- [DummkoffLad](https://github.com/DummkoffLad)
+- [SunniestChain](https://github.com/SunniestChain)
+- [David-Espinoza2007](https://github.com/David-Espinoza2007)
+- Santi
+
+Prototipo académico: no es un sitio oficial de Emerson. Emerson y su logotipo son marcas de Emerson Electric Co. Los datasheets de `datos/pdfs/` son los insumos que entregó el reto y los clientes de `datos/clientes_demo.csv` son ficticios.

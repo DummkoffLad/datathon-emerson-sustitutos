@@ -80,7 +80,8 @@ header[data-testid="stHeader"]{background:var(--page); border-bottom:0;}
 .card{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:18px 20px; margin:10px 0;}
 .card.hero{box-shadow:0 1px 2px rgba(11,11,11,.04), 0 6px 18px rgba(11,11,11,.04);}
 .card.empty{border-style:dashed; background:transparent;}
-.row{display:flex; align-items:flex-start; justify-content:space-between; gap:16px;}
+.row{display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:8px 16px;}
+.row > :first-child{flex:1 1 15rem; min-width:0;}
 .sep{height:1px; background:var(--line-soft); margin:16px -20px 12px;}
 .lead{font-size:14.5px; color:var(--ink); line-height:1.55; margin:4px 0 8px;}
 
@@ -133,11 +134,13 @@ header[data-testid="stHeader"]{background:var(--page); border-bottom:0;}
 
 /* ---------- alternativas ---------- */
 .alts{margin-top:14px;}
-.alt{display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:14px; padding:11px 16px;
+/* flex con wrap y no grid: la tarjeta va dentro de una columna de Streamlit y el @media no ve su ancho real */
+.alt{display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:11px 16px;
   border:1px solid var(--line); border-radius:12px; background:var(--surface); margin-top:8px;}
+.alt > :nth-child(2){flex:1 1 15rem; min-width:0;}
 .alt .n{font-size:14px; font-weight:600; color:var(--ink);}
 .alt .d{font-size:12.5px; color:var(--ink2); margin-top:2px;}
-.alt .p{text-align:right; font-size:14px; font-weight:650; color:var(--ink); white-space:nowrap;}
+.alt .p{margin-left:auto; text-align:right; font-size:14px; font-weight:650; color:var(--ink); white-space:nowrap;}
 .alt .p span{display:block; font-size:12px; font-weight:400; color:var(--muted);}
 
 /* ---------- tablas ---------- */
@@ -179,8 +182,9 @@ table.t tr.total td{font-weight:650; border-top:1px solid var(--line);}
 .search-hero{padding:56px 0 22px; text-align:center;}
 .search-hero h1{font-size:36px; line-height:44px; font-weight:320; letter-spacing:0; color:var(--ink); margin:0 0 10px; padding:0;}
 .search-hero p{font-size:14px; color:var(--ink2); margin:0 auto; max-width:560px; line-height:1.5;}
-.obs{display:flex; gap:16px; align-items:flex-start; justify-content:space-between; background:var(--surface);
+.obs{display:flex; flex-wrap:wrap; gap:8px 16px; align-items:flex-start; justify-content:space-between; background:var(--surface);
   border:1px solid var(--line); border-left:3px solid var(--crit); border-radius:14px; padding:14px 18px; margin:16px 0 6px;}
+.obs > :first-child{flex:1 1 15rem; min-width:0;}
 .obs.nrnd{border-left-color:var(--warn);}
 .obs-mini .obs{padding:8px 14px; margin:8px 0 4px; border-radius:10px; align-items:center;}
 .obs-mini .obs .eyebrow{font-size:10px;}
@@ -367,8 +371,6 @@ table.t tr.total td{font-weight:650; border-top:1px solid var(--line);}
   .stats{grid-template-columns:1fr 1fr;}
   .kpis{grid-template-columns:1fr 1fr;}
   .dgrid{grid-template-columns:1fr;}
-  .alt{grid-template-columns:minmax(0,1fr);}
-  .alt .p{text-align:left;}
   .int-hero h1{font-size:30px; line-height:38px;}
   .dos, .dos.par{grid-template-columns:minmax(0,1fr);}
   .panel, .st-key-panel_alertas{padding-left:16px; padding-right:16px; border-radius:20px;}

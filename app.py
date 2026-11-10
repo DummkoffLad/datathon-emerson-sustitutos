@@ -2,7 +2,7 @@
 
     streamlit run app.py
 
-Dos vistas: la del cliente (buscar pieza, revisar su lista, cotización, asistente) y la
+Dos vistas: la del cliente (buscar pieza o una lista completa, y su cotización) y la
 interna de Emerson (alertas proactivas, matriz, panorama, evaluación, catálogo).
 """
 

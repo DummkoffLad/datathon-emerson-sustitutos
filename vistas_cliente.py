@@ -50,13 +50,15 @@ def _acciones(rec: dict, unidades: int, original: dict | None, clave: str):
 def _fila_con_cantidad(r: dict, unidades: int, reemplaza: str | None, clave: str):
     """Tarjeta del sustituto con su cantidad (1 a lo que hay en stock) y el botón para agregarlo."""
     stock = r.get("stock") or 0
-    c1, c2, c3 = st.columns([5, 1.1, 1.3], vertical_alignment="center")
+    c1, c2 = st.columns([5, 2.4], vertical_alignment="center")
     with c1:
         html(ui.fila_alternativa(r))
-    n = c2.number_input("Cantidad", min_value=1, max_value=max(stock, 1), value=max(1, min(unidades, stock)),
-                        step=1, key=f"cant_{clave}_{r['pn']}", label_visibility="collapsed", disabled=stock < 1,
-                        help=f"Hasta {stock:,} piezas (stock actual)")
-    if c3.button("Agregar", key=f"alt_{clave}_{r['pn']}", icon=":material/add:", width="stretch", disabled=stock < 1):
+    # Contenedor horizontal: si la columna es angosta, el botón baja en vez de cortarse ("+ Agr…").
+    fila = c2.container(horizontal=True, vertical_alignment="center")
+    n = fila.number_input("Cantidad", min_value=1, max_value=max(stock, 1), value=max(1, min(unidades, stock)),
+                          step=1, key=f"cant_{clave}_{r['pn']}", label_visibility="collapsed", disabled=stock < 1,
+                          help=f"Hasta {stock:,} piezas (stock actual)", width=120)
+    if fila.button("Agregar", key=f"alt_{clave}_{r['pn']}", icon=":material/add:", disabled=stock < 1):
         estado.agregar(r["pn"], n, reemplaza)
 
 
@@ -418,8 +420,7 @@ def buscar():
     """Una sola barra, como un buscador: número de parte, descripción o un archivo con la lista de piezas."""
     mensajes = st.session_state.setdefault("busquedas", [])
     if mensajes:
-        _, c2 = st.columns([3, 1])
-        if c2.button("Nueva búsqueda", icon=":material/add:", width="stretch"):
+        if st.container(horizontal=True, horizontal_alignment="right").button("Nueva búsqueda", icon=":material/add:"):
             st.session_state["busquedas"], st.session_state["historial_busqueda"] = [], []
             st.session_state.pop("contexto_busqueda", None)
             st.session_state.pop("frecuentes", None)  # si no, la última píldora se vuelve a buscar sola

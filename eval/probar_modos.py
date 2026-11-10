@@ -102,7 +102,7 @@ def correr(modo: str, switches: dict, caso: str, busquedas: list[str]) -> dict:
     at.run()
     for clave, valor in switches.items():
         tog = [t for t in at.toggle if t.key == clave]
-        if tog:
+        if tog and not tog[0].disabled:  # sin LLM, «Resumen con LLM» viene deshabilitado
             tog[0].set_value(valor)
     at.run()
     t0 = time.time()
@@ -185,3 +185,4 @@ if __name__ == "__main__":
     total = len(resultados)
     malas = [r for r in resultados if r["fallas"]]
     print(f"\n{total - len(malas)}/{total} sin fallas · detalle en {salida}")
+    sys.exit(1 if malas else 0)
